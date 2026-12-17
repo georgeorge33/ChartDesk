@@ -2,7 +2,8 @@ import AppKit
 import SwiftUI
 
 /// The Navigraph-style palette. The app is pinned to dark, so these are fixed values
-/// rather than dynamic system colours.
+/// rather than dynamic system colours — but for the separator, which gives way to Increase
+/// Contrast, and the selected chart, which is the accent colour you have chosen.
 enum Theme {
 
     private static func rgb(_ hex: UInt32) -> NSColor {
@@ -18,17 +19,24 @@ enum Theme {
     static let panel            = rgb(0x101828)
     /// Overlays that float above the canvas.
     static let panelRaised      = rgb(0x081020)
-    /// Dividers and hairlines.
-    static let separator        = rgb(0x182838)
+    /// Dividers and hairlines. With Increase Contrast on, the stronger line the system's own
+    /// controls get then: it is the only edge round the custom strips, chips and overlays,
+    /// and at 1.3:1 on the navy it is hardly an edge at all to someone who needs more.
+    static let separator = NSColor(name: "Chartdesk.separator") { appearance in
+        let increased = appearance.bestMatch(from: [.darkAqua, .accessibilityHighContrastDarkAqua])
+            == .accessibilityHighContrastDarkAqua
+            || NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        return Theme.rgb(increased ? 0x50708F : 0x182838)
+    }
     /// Filled controls, selection, window tint.
     static let accent           = rgb(0x185890)
     /// Accent-coloured *text and glyphs*. `accent` is only 2.7:1 against the shell, so it
     /// fails as a foreground colour; this is 8.6:1.
     static let accentText       = rgb(0x30B8F0)
-    /// The open chart's row in the chart list: the green macOS paints a selected row with when
-    /// the accent colour is green — `selectedContentBackgroundColor`, dark — used whatever the
-    /// accent colour is.
-    static let chartSelection   = rgb(0x43932A)
+    /// The open chart's row in the chart list: what macOS fills a selected row with, which is
+    /// the accent colour chosen in System Settings — green, with a green accent. Not fixed:
+    /// the Human Interface Guidelines have every app's selection follow that choice.
+    static let chartSelection   = NSColor.selectedContentBackgroundColor
     /// Backdrop behind a chart, and the sea on the map.
     static let canvas           = rgb(0x000810)
     /// Altitude and speed restrictions, which on an Airbus display are magenta and nothing
@@ -211,4 +219,11 @@ extension Color {
     static let ngAccentText  = Color(nsColor: Theme.accentText)
     static let ngChartSelection = Color(nsColor: Theme.chartSelection)
     static let ngWarning     = Color(nsColor: Theme.warning)
+    /// Worth a second look: an old chart, an out-of-date cycle, a report gone quiet, a fetch
+    /// that failed. The system's orange, the caution macOS itself uses; named so that what it
+    /// means is said once rather than at every place it is used.
+    static let ngCaution     = Color(nsColor: .systemOrange)
+    /// Text and glyphs on a filled selection — the open chart's row, a chosen tab — which
+    /// macOS sets in white.
+    static let ngOnAccent    = Color(nsColor: .alternateSelectedControlTextColor)
 }

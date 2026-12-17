@@ -71,6 +71,27 @@ final class BrowserState: ObservableObject {
         mapRequest = MapRequest(airport: airport.icao, serial: (mapRequest?.serial ?? 0) + 1)
     }
 
+    /// What the View menu asks of the route map while it is the one showing: the same Zoom
+    /// In, Zoom Out and Zoom to Fit that drive a chart. A new request each time, as with
+    /// `mapRequest`, so that the same command twice is two steps.
+    @Published private(set) var mapCommand: MapCommand?
+
+    struct MapCommand: Equatable {
+        enum Kind: Equatable { case zoomIn, zoomOut, fit }
+        let kind: Kind
+        let serial: Int
+    }
+
+    func sendToMap(_ kind: MapCommand.Kind) {
+        mapCommand = MapCommand(kind: kind, serial: (mapCommand?.serial ?? 0) + 1)
+    }
+
+    /// Whether what fills the detail pane is a chart, rather than the route map or the
+    /// briefing: the chart's own commands — zoom, rotate, export — mean nothing otherwise.
+    var showsChart: Bool {
+        sidebarSelection != .map && sidebarSelection != .briefing
+    }
+
     @Published var canvasBackground: CanvasBackground {
         didSet { UserDefaults.standard.set(canvasBackground.rawValue, forKey: DefaultsKey.canvasBackground) }
     }
