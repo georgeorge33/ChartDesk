@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0-rc.7
 
 - **The orange clock beside an airport's code opens the MSFS planner**, where newer charts are
   downloaded. It is the clock above the chart list, which shows when the newest plate there is
