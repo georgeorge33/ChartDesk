@@ -1036,14 +1036,25 @@ final class ChartRenderer: MKOverlayRenderer {
         // concrete you may roll on but not land on, painted with arrows at the threshold
         // instead of a centreline; a stopway or blast pad is concrete nobody should be on,
         // painted with yellow chevrons pointing back at the runway.
+        //
+        // Down each side, the edge of the concrete: two points on the screen, or the white
+        // side stripe's own 0.9 metres closer in where that is wider, and never more than a
+        // sixth of the runway's width, so that far out, where the whole runway is a few
+        // points across, it is still a dark band. Stroked twice that down the edge and
+        // clipped to the concrete, so all of it is inside and the runway no wider for it.
+        let stripe = { (runway: Double) in min(max(chart.screen(2), wide(0.9)), wide(runway) / 6) }
+        let edgeColour = Theme.runwayMarking.withAlphaComponent(0.35)
         for end in layout.ends where sheet.mayShow(end.cap) {
             let outline = sheet.path(ring: MapShape(directions: end.outline, cap: end.cap))
             chart.fill(outline, Theme.runwaySurface)
-            // The same faint edge as the runway's, or over the dark map it has none.
-            chart.stroke(outline, Theme.runwayMarking.withAlphaComponent(0.35),
-                         width: chart.screen(1))
             let colour = end.kind == .pad ? Theme.taxiLine : Theme.runwayMarking
+            let endEdge = stripe(end.width) * 2
             chart.clipped(to: outline) {
+                // The runway's edges carried on down its sides, or over the dark map it has
+                // none; not across its ends, where it meets the runway or another end.
+                for side in end.sides {
+                    chart.stroke(sheet.path(straight: side), edgeColour, width: endEdge)
+                }
                 for mark in end.marks {
                     // Round where it is a line to follow, so an arrow's head and a
                     // chevron's apex meet in a point rather than a notch.
@@ -1057,14 +1068,13 @@ final class ChartRenderer: MKOverlayRenderer {
         for way in layout.runways where sheet.mayShow(way.cap) {
             if way.edges.count == 2 {
                 let outline = way.edges[0] + way.edges[1].reversed()
-                chart.fill(sheet.path(ring: MapShape(directions: outline, cap: way.cap)),
-                           Theme.runwaySurface)
-                // A hairline at the edge, faint. Over a light photograph the band's own
-                // edge is enough; over Apple's dark map it is not, quite.
-                for edge in way.edges {
-                    chart.stroke(sheet.path(straight: edge),
-                                 Theme.runwayMarking.withAlphaComponent(0.35),
-                                 width: chart.screen(1))
+                let band = sheet.path(ring: MapShape(directions: outline, cap: way.cap))
+                chart.fill(band, Theme.runwaySurface)
+                let wayEdge = stripe(way.width) * 2
+                chart.clipped(to: band) {
+                    for side in way.edges {
+                        chart.stroke(sheet.path(straight: side), edgeColour, width: wayEdge)
+                    }
                 }
             }
             for bar in way.keys {

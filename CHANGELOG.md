@@ -12,6 +12,11 @@
   first in the menu bar and so took the key, leaving ⇧⌘M to open the map alone. Settings ›
   Markup › Draw marks over charts still hides every mark without deleting any, and so does
   the eye button you can add to the toolbar.
+- **Runway edges are wider on the map**: two points down each side where they were a
+  hairline, and the white side stripe's real width close in, where that is wider. They are
+  drawn inside the concrete, so the runway is no wider for them. A displaced threshold or a
+  blast pad has them down its sides, as the runway does, where it used to be outlined all
+  round.
 
 ## 1.3.0-rc.5
 

@@ -83,6 +83,11 @@ struct AirportLayout {
         let kind: Kind
         /// The concrete, as a closed ring.
         let outline: [SIMD3<Double>]
+        /// Its two long sides, which carry the runway's edges on past the threshold. Its
+        /// ends, across the runway, have none.
+        let sides: [[SIMD3<Double>]]
+        /// Metres across, which is the runway's own width.
+        let width: Double
         /// Its paint: the threshold bar, arrowheads and arrows in white, or chevrons in
         /// yellow.
         let marks: [Paint]
@@ -481,7 +486,9 @@ extension AirportLayout {
     /// not land on. `line` runs from the outer end to the threshold.
     static func displacedEnd(_ line: [SIMD2<Double>], width: Double,
                                      in frame: AirportFrame) -> RunwayEnd {
-        let ring = band(line, width: width).map(frame.globe)
+        let (left, right) = band(line, width: width)
+        let sides = [left.map(frame.globe), right.map(frame.globe)]
+        let ring = sides[0] + sides[1].reversed()
         let threshold = line[line.count - 1]
         let back = Array(line.reversed())
         let length = pathLength(line)
@@ -528,8 +535,8 @@ extension AirportLayout {
             }
             tip += 60
         }
-        return RunwayEnd(kind: .displaced, outline: ring, marks: marks,
-                                       cap: SphericalCap(ring))
+        return RunwayEnd(kind: .displaced, outline: ring, sides: sides, width: width,
+                         marks: marks, cap: SphericalCap(ring))
     }
 
     /// A stopway or a blast pad: the concrete, and yellow chevrons every thirty metres
@@ -537,7 +544,9 @@ extension AirportLayout {
     /// degrees. `line` runs from the runway's end outwards.
     static func padEnd(_ line: [SIMD2<Double>], width: Double,
                                in frame: AirportFrame) -> RunwayEnd {
-        let ring = band(line, width: width).map(frame.globe)
+        let (left, right) = band(line, width: width)
+        let sides = [left.map(frame.globe), right.map(frame.globe)]
+        let ring = sides[0] + sides[1].reversed()
         let half = width / 2
         let length = pathLength(line)
         var marks: [Paint] = []
@@ -554,12 +563,14 @@ extension AirportLayout {
             }
             apex += 30
         }
-        return RunwayEnd(kind: .pad, outline: ring, marks: marks,
-                                       cap: SphericalCap(ring))
+        return RunwayEnd(kind: .pad, outline: ring, sides: sides, width: width,
+                         marks: marks, cap: SphericalCap(ring))
     }
 
-    /// A line on the plane widened into a closed ring, half the width either side.
-    private static func band(_ line: [SIMD2<Double>], width: Double) -> [SIMD2<Double>] {
+    /// A line on the plane widened into a band, half the width either side: its two
+    /// sides, each running the way the line does.
+    private static func band(_ line: [SIMD2<Double>], width: Double)
+        -> (left: [SIMD2<Double>], right: [SIMD2<Double>]) {
         let half = width / 2
         var left: [SIMD2<Double>] = [], right: [SIMD2<Double>] = []
         for (index, at) in line.enumerated() {
@@ -572,7 +583,7 @@ extension AirportLayout {
             left.append(at - sideways)
             right.append(at + sideways)
         }
-        return left + right.reversed()
+        return (left, right)
     }
 
 }
