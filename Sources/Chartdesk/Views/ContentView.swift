@@ -13,6 +13,10 @@ struct ContentView: View {
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
+    /// The briefing's page is in the detail and its list of sections in the column beside it,
+    /// so the two share this from here: the list scrolls the page, the page says where it is.
+    @StateObject private var briefing = BriefingReader()
+
     /// The splash, up until the first scan is done and a readable minimum has passed. Two
     /// pieces of state rather than one so whichever finishes second dismisses it.
     @State private var isStarting = true
@@ -41,6 +45,7 @@ struct ContentView: View {
                     ChartDetailView()
                 }
                 .navigationSplitViewStyle(.balanced)
+                .environmentObject(briefing)
                 .background(Color.ngWindow)
             } else {
                 WelcomeView()

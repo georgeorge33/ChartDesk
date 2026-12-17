@@ -328,10 +328,10 @@ leaving for a browser. The column beside it says which flight it is, when SimBri
 and when it was fetched, with a button to fetch it again and SimBrief's PDF of the same
 briefing.
 
-Its sections are listed to its right — SimBrief's own outline: the OFP with its summary and
-fuel, the flight log and winds, then the ATC flight plan, weather, NOTAMs and the rest. Press
-one to go straight to it; the one you are reading is picked out as you scroll. Nothing in the
-page is run, and a link in it opens in your browser.
+Under those, in the same column, are its sections — SimBrief's own outline: the OFP with its
+summary and fuel, the flight log and winds, then the ATC flight plan, weather, NOTAMs and the
+rest. Press one to go straight to it; the one you are reading is picked out as you scroll.
+Nothing in the page is run, and a link in it opens in your browser.
 
 ---
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The briefing's sections are in the column with its details**, under the flight, its
+  times and the buttons to fetch it again or open the PDF, rather than in a pane of their own
+  to the right of the briefing. One column on the left for finding your way about it, as the
+  chart list and the route's fixes are, and the briefing has the rest of the window. The list
+  no longer disappears when the window is too narrow for both, and it keeps the section you
+  are reading in view.
 - **Hide Marks has gone from the Markup menu.** It shared ⇧⌘M with Route Map, which comes
   first in the menu bar and so took the key, leaving ⇧⌘M to open the map alone. Settings ›
   Markup › Draw marks over charts still hides every mark without deleting any, and so does

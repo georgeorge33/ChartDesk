@@ -10,29 +10,15 @@ import WebKit
 struct BriefingView: View {
 
     @EnvironmentObject private var flight: FlightPlanStore
-    @StateObject private var reader = BriefingReader()
-
-    /// How wide the pane has to be before the sections go beside the briefing: SimBrief sets
-    /// its OFP sixty-nine characters wide, which with the margins is about 580 points, and the
-    /// list is 210 more. The odd longer line — a link, a remark — scrolls sideways.
-    private static let roomForSections: CGFloat = 790
+    /// Shared with the list of sections in the column beside this one, which scrolls the page.
+    @EnvironmentObject private var reader: BriefingReader
 
     var body: some View {
         if let html = flight.plan?.briefing {
-            let outline = reader.outline(of: html)
-            GeometryReader { geometry in
-                HStack(spacing: 0) {
-                    BriefingPage(html: outline.html, b612: Typeface.shared.isB612Mono,
-                                 reader: reader)
-                    if geometry.size.width >= Self.roomForSections, !outline.sections.isEmpty {
-                        Divider()
-                            .overlay(Color.ngSeparator)
-                        BriefingSections(sections: outline.sections, reader: reader)
-                            .frame(width: 210)
-                    }
-                }
-            }
-            .background(Color(nsColor: Theme.canvas))
+            // The sections are listed in the column beside it, so the page has the whole pane.
+            BriefingPage(html: reader.outline(of: html).html, b612: Typeface.shared.isB612Mono,
+                         reader: reader)
+                .background(Color(nsColor: Theme.canvas))
         } else {
             empty
         }
@@ -61,14 +47,27 @@ struct BriefingView: View {
     }
 }
 
-/// The column beside the briefing: which flight it is, when SimBrief made it, and the two
-/// things worth doing with it besides reading it — fetching it again, and opening SimBrief's
-/// own PDF of it.
+/// The column beside the briefing: which flight it is, when SimBrief made it, the two things
+/// worth doing with it besides reading it — fetching it again, and opening SimBrief's own PDF
+/// of it — and under those its sections, pressed to go to one.
+///
+/// All of it in one column, on the leading side. The sections are how you move about the
+/// briefing, and a list that leads to what the detail shows goes before it, the way the chart
+/// list and the route's fixes do; a trailing pane is where an inspector goes. The actions stay
+/// at the top, where a window pulled down past the screen's edge cannot hide them.
 struct BriefingColumn: View {
 
     @EnvironmentObject private var flight: FlightPlanStore
+    @EnvironmentObject private var reader: BriefingReader
+
+    /// From the same outline the page is cut at, so each row has its anchor.
+    private var sections: [BriefingOutline.Section] {
+        guard let html = flight.plan?.briefing else { return [] }
+        return reader.outline(of: html).sections
+    }
 
     var body: some View {
+        let listed = sections
         VStack(spacing: 0) {
             header
 
@@ -104,11 +103,18 @@ struct BriefingColumn: View {
                         .foregroundStyle(Color.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 0)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 11)
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            if listed.isEmpty {
+                Spacer(minLength: 0)
+            } else {
+                Divider()
+                    .overlay(Color.ngSeparator)
+                BriefingSections(sections: listed, reader: reader)
+            }
         }
         .frame(minWidth: 250)
         .background(Color.ngPanel)
@@ -394,7 +400,8 @@ struct BriefingOutline {
 }
 
 /// What the briefing's page and its list of sections share: the page to scroll, and which
-/// section is at the top of it.
+/// section is at the top of it. One for the window, made by `ContentView`, because the two are
+/// in different columns.
 @MainActor
 final class BriefingReader: ObservableObject {
 
@@ -424,8 +431,8 @@ final class BriefingReader: ObservableObject {
     }
 }
 
-/// The briefing's sections, in the room to the right of it: pressed to go to one, with the
-/// one being read picked out as the page scrolls.
+/// The briefing's sections, under its details in the column beside it: pressed to go to one,
+/// with the one being read picked out as the page scrolls, and kept in view as that changes.
 private struct BriefingSections: View {
 
     let sections: [BriefingOutline.Section]
@@ -436,20 +443,27 @@ private struct BriefingSections: View {
             Text("SECTIONS")
                 .font(.ngSmallBold)
                 .foregroundStyle(.tertiary)
-                .padding(.horizontal, 18)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 1) {
-                    ForEach(sections) { section in
-                        row(section)
+                .padding(.horizontal, 12)
+            ScrollViewReader { scroller in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 1) {
+                        ForEach(sections) { section in
+                            row(section)
+                                .id(section.id)
+                        }
                     }
+                    .padding(.horizontal, 6)
+                    .padding(.bottom, 16)
                 }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 16)
+                // Only as far as it takes, so a row already in view stays where it is: the
+                // list shares the column with the details now, and a long outline runs past it.
+                .onChange(of: reader.current) { _, current in
+                    scroller.scrollTo(current)
+                }
             }
         }
-        .padding(.top, 18)
+        .padding(.top, 12)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color.ngPanel)
     }
 
     private func row(_ section: BriefingOutline.Section) -> some View {
@@ -463,8 +477,9 @@ private struct BriefingSections: View {
                                  : section.level == 0 ? Color.primary : Color.secondary)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, section.level == 0 ? 10 : 22)
-                .padding(.trailing, 8)
+                // Level with the details above it, twelve points in.
+                .padding(.leading, section.level == 0 ? 6 : 18)
+                .padding(.trailing, 6)
                 .padding(.vertical, 5)
                 .background(here ? Color.ngAccent : Color.clear,
                             in: RoundedRectangle(cornerRadius: 5, style: .continuous))
