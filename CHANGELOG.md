@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **The orange clock beside an airport's code opens the MSFS planner**, where newer charts are
+  downloaded. It is the clock above the chart list, which shows when the newest plate there is
+  a cycle old; the one at the right of a sidebar row still only marks the airport, since a
+  click there chooses it. The pointer becomes a link's over both it and a flight's airport
+  that isn't in your library, which opens the planner too.
+
 ## 1.3.0-rc.6
 
 - **The briefing's sections are in the column with its details**, under the flight, its

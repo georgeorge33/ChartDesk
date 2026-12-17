@@ -242,7 +242,8 @@ struct ChartListColumn: View {
     /// looking at, rather than a line of statistics with the code buried in it.
     private var header: some View {
         // An orange clock when the newest plate here is a cycle old: the Info tab says how
-        // old, and this says it before anyone thinks to look there.
+        // old, and this says it before anyone thinks to look there. Pressing it opens the
+        // MSFS planner, where newer ones are downloaded.
         let outOfDate = !isMap && !isPinnedList && (selectedAirport?.chartsAreOutOfDate ?? false)
         return VStack(spacing: 1) {
             Text(headerTitle)
@@ -258,7 +259,7 @@ struct ChartListColumn: View {
                 // narrow column between them, and a code as wide as KMKE was cut to "K…E".
                 .overlay(alignment: .leading) {
                     if outOfDate, let airport = selectedAirport {
-                        OutOfDateClock(airport: airport)
+                        OutOfDateClock(airport: airport, opensPlanner: true)
                             .font(.system(size: 15, weight: .medium))
                             .frame(width: 20)
                             .offset(x: -26)

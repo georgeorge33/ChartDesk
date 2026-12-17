@@ -129,7 +129,9 @@ your SimBrief plan. The names can be searched for as well as the codes.
 **An orange clock marks an airport whose charts are out of date** — the newest plate filed
 there is 28 days old or more, a LIDO cycle — at the right of its row and before its code above
 the chart list, so the airports to download again stand out without opening each one. The
-sidebar's footer also warns when the newest file in the whole library is more than 60 days old.
+clock above the chart list opens the MSFS planner when you press it, ready to download them.
+The sidebar's footer also warns when the newest file in the whole library is more than 60 days
+old.
 
 A **UTC clock** sits at the top right of the chart list — every clearance, report and OFP is in
 Zulu, and the menu bar clock is not.

@@ -381,21 +381,51 @@ struct SidebarView: View {
 /// An orange clock for an airport whose newest plate is more than a cycle old: at the right of
 /// its row in the sidebar, and before its code in the chart list's header. Saying how old is
 /// the Info tab's job; this only says it is worth looking.
+///
+/// In the header it is also the way to newer charts: pressing it opens the MSFS planner, where
+/// they are downloaded. Not in a sidebar row, where a click is for choosing the airport.
 struct OutOfDateClock: View {
     let airport: Airport
+    var opensPlanner = false
 
     var body: some View {
+        if opensPlanner {
+            Button(action: MSFSPlanner.open) {
+                glyph
+                    // A 20-point target round the glyph, the smallest a Mac control should be.
+                    .frame(minWidth: 20, minHeight: 20)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            // A link's pointer, since what it opens is a web page.
+            .pointerStyle(.link)
+            .accessibilityHint("Opens the MSFS flight planner")
+            .help("Newest chart is \(days) days old — open the MSFS planner for newer ones")
+        } else {
+            // Without the airport's code, which is beside the clock wherever it is shown.
+            glyph.help("Newest chart is \(days) days old, older than a "
+                       + "\(Airport.outOfDateAfterDays)-day cycle")
+        }
+    }
+
+    private var glyph: some View {
         Image(systemName: "clock.badge.exclamationmark")
             .foregroundStyle(Color.ngCaution)
             .accessibilityLabel("Charts out of date")
-            .help(help)
+            .accessibilityValue("\(days) days old")
     }
 
-    /// Without the airport's code, which is beside the clock wherever it is shown.
-    private var help: String {
-        let days = airport.chartAgeInDays ?? Airport.outOfDateAfterDays
-        return "Newest chart is \(days) days old, older than a "
-            + "\(Airport.outOfDateAfterDays)-day cycle"
+    private var days: Int {
+        airport.chartAgeInDays ?? Airport.outOfDateAfterDays
+    }
+}
+
+/// The MSFS flight planner, where charts are downloaded: its address exactly, with nothing
+/// after it.
+enum MSFSPlanner {
+    static func open() {
+        guard let url = URL(string: "https://planner.flightsimulator.com") else { return }
+        NSWorkspace.shared.open(url)
     }
 }
 
@@ -486,11 +516,9 @@ private struct FlightAirportRow: View {
     var body: some View {
         if chartCount == nil {
             // Nothing to select, so the row does the next most useful thing instead.
-            Button(action: openInPlanner) { row }
+            Button(action: MSFSPlanner.open) { row }
                 .buttonStyle(.plain)
-                .onHover { inside in
-                    inside ? NSCursor.pointingHand.push() : NSCursor.pop()
-                }
+                .pointerStyle(.link)
                 .help("\(field.icao) isn't in your library — open the MSFS flight planner")
         } else if isMissingChart, let planned = planned {
             row.help("No plate at \(field.icao) serves RWY \(planned). "
@@ -549,10 +577,5 @@ private struct FlightAirportRow: View {
             return isMissingChart ? "RWY \(planned) — no chart" : "RWY \(planned)"
         }
         return name
-    }
-
-    private func openInPlanner() {
-        guard let url = URL(string: "https://planner.flightsimulator.com") else { return }
-        NSWorkspace.shared.open(url)
     }
 }
