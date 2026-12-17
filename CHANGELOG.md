@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0-rc.6
 
 - **The briefing's sections are in the column with its details**, under the flight, its
   times and the buttons to fetch it again or open the PDF, rather than in a pane of their own
