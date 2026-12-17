@@ -41,12 +41,6 @@ enum BaseMap: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Shown on the map whenever it is drawn, because Apple asks to be credited where its
-    /// maps are shown and asks that the credit not be obscured.
-    var attribution: [String] { [Self.appleAttribution] }
-
-    static let appleAttribution = "Apple Maps"
-
     @MainActor
     var configuration: MKMapConfiguration {
         switch self {
@@ -58,11 +52,6 @@ enum BaseMap: String, CaseIterable, Identifiable {
         case .appleMap: return MKStandardMapConfiguration(elevationStyle: .flat)
         case .satellite: return MKImageryMapConfiguration(elevationStyle: .flat)
         }
-    }
-
-    /// Where to read the notices for what this is made of.
-    var legal: URL? {
-        URL(string: "https://gspe21-ssl.ls.apple.com/html/attribution.html")
     }
 
 }

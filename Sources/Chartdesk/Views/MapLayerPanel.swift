@@ -46,7 +46,7 @@ struct MapLayerPanel: View {
                 .disabled(codes.isEmpty)
                 Text(Self.fetchNote(ground.bulk))
                     .font(.ngSmall)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -73,21 +73,21 @@ struct MapLayerPanel: View {
                 .font(.ng(.headline))
 
             section("Base map") {
-                ForEach(BaseMap.allCases) { layer in
-                    baseChoice(layer)
+                // One choice between the two, which is how VoiceOver hears it: the rows
+                // together, under a name, each saying whether it is the one picked.
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(BaseMap.allCases) { layer in
+                        baseChoice(layer)
+                    }
                 }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Base Map")
                 Text("Both are Apple's, and both need the network every time: Apple "
                      + "does not permit an app to keep a copy of what it draws. Your "
                      + "charts do not — they are files on this Mac.")
                     .font(.ngSmall)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                // Apple asks to be credited and asks for a link to the notices. The map
-                // carries the credit; this is the link.
-                if let legal = browser.baseMap.legal {
-                    Link("Legal notices for \(browser.baseMap.name)", destination: legal)
-                        .font(.ngSmall)
-                }
             }
 
             Divider().overlay(Color.ngSeparator)
@@ -112,12 +112,12 @@ struct MapLayerPanel: View {
                          + (ground.waiting > 0 ? ", \(ground.waiting) more to go" : "")
                          + "… One airport at a time, biggest first, a second or two each.")
                         .font(.ngSmall)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if let failure = ground.failure {
                     Text("No layout: \(failure)")
                         .font(.ngSmall)
-                        .foregroundStyle(Color.ngWarning)
+                        .foregroundStyle(Color.ngCaution)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 layoutFetch
@@ -153,6 +153,7 @@ struct MapLayerPanel: View {
             Text(title.uppercased())
                 .font(.ngSmallMedium)
                 .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
             content()
         }
     }
@@ -208,6 +209,8 @@ struct MapLayerPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(layer.name)
+        .accessibilityAddTraits(picked ? .isSelected : [])
     }
 
     /// Which classes are drawn, each chip in the colour that class is drawn in.
@@ -224,13 +227,13 @@ struct MapLayerPanel: View {
             if openAIP.isInstalled {
                 Text(openAIP.summary.map { "openAIP · " + $0 } ?? "openAIP")
                     .font(.ngSmall)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             } else {
                 Text("No openAIP table on this Mac, so there is nothing to draw. Build one "
                      + "with Tools/make_openaip.py and your own free key; it goes in "
                      + "Application Support, not in the app.")
                     .font(.ngSmall)
-                    .foregroundStyle(Color.ngWarning)
+                    .foregroundStyle(Color.ngCaution)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -252,7 +255,7 @@ struct MapLayerPanel: View {
                 .font(.ngSmallMedium)
                 .foregroundStyle(on ? colour : Color.secondary)
                 .frame(minWidth: kind == .areas ? 44 : 24)
-                .padding(.vertical, 3)
+                .padding(.vertical, 4)
                 .padding(.horizontal, 5)
                 .background(on ? colour.opacity(0.16) : Color.clear,
                             in: RoundedRectangle(cornerRadius: 5, style: .continuous))
@@ -263,5 +266,8 @@ struct MapLayerPanel: View {
         }
         .buttonStyle(.plain)
         .help(kind.name)
+        // The whole name rather than the letter on the chip, and whether it is drawn.
+        .accessibilityLabel(kind.name)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

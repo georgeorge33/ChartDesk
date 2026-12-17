@@ -92,6 +92,9 @@ struct BriefingColumn: View {
                                 Label("Open SimBrief's PDF", systemImage: "arrow.up.forward.square")
                             }
                             .font(.ngSmall)
+                            // In the light accent: a link draws in the tint, and the navy one
+                            // is too dark to read on the column.
+                            .tint(Color.ngAccentText)
                             .help("The same briefing as a PDF, in your browser")
                         }
                     }
@@ -100,7 +103,7 @@ struct BriefingColumn: View {
                 if let problem = flight.problem {
                     Text(problem)
                         .font(.ngSmall)
-                        .foregroundStyle(Color.orange)
+                        .foregroundStyle(Color.ngCaution)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -124,6 +127,7 @@ struct BriefingColumn: View {
         VStack(spacing: 1) {
             Text("Briefing")
                 .font(.ng(size: 18, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
             if let plan = flight.plan {
                 Text(plan.pair)
                     .font(.ng(.subheadline))
@@ -131,7 +135,7 @@ struct BriefingColumn: View {
                     .lineLimit(1)
                 Text("SimBrief" + (plan.layout.map { " · \($0) layout" } ?? ""))
                     .font(.ngSmall)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             } else {
                 Text("No flight loaded")
                     .font(.ng(.subheadline))
@@ -147,12 +151,14 @@ struct BriefingColumn: View {
     private func detail(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(label)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
             Spacer(minLength: 8)
             Text(value)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.trailing)
         }
+        // Read as one, the label with its value, rather than as two things in a column.
+        .accessibilityElement(children: .combine)
     }
 
     /// In UTC, which is what a briefing's own times are in.
@@ -440,10 +446,12 @@ private struct BriefingSections: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("SECTIONS")
-                .font(.ngSmallBold)
-                .foregroundStyle(.tertiary)
-                .padding(.horizontal, 12)
+            // As a list's section header is set, and level with the writing in the rows.
+            Text("Sections")
+                .font(.ng(.subheadline, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 16)
             ScrollViewReader { scroller in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 1) {
@@ -452,7 +460,8 @@ private struct BriefingSections: View {
                                 .id(section.id)
                         }
                     }
-                    .padding(.horizontal, 6)
+                    // In from the column's edges as far as the chart list's highlight is.
+                    .padding(.horizontal, 10)
                     .padding(.bottom, 16)
                 }
                 // Only as far as it takes, so a row already in view stays where it is: the
@@ -473,19 +482,24 @@ private struct BriefingSections: View {
         } label: {
             Text(section.title)
                 .font(section.level == 0 ? .ngSmallMedium : .ngSmall)
-                .foregroundStyle(here ? Color.white
+                .foregroundStyle(here ? Color.ngOnAccent
                                  : section.level == 0 ? Color.primary : Color.secondary)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                // Level with the details above it, twelve points in.
+                // Six points inside the highlight, and a step further in for a section
+                // within a section.
                 .padding(.leading, section.level == 0 ? 6 : 18)
                 .padding(.trailing, 6)
                 .padding(.vertical, 5)
-                .background(here ? Color.ngAccent : Color.clear,
-                            in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                // The one being read, the way the chart list picks out the open chart: the
+                // row filled end to end, in the accent colour chosen in System Settings, in
+                // the shape of the list's own highlight.
+                .background(here ? Color.ngChartSelection : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help("Go to \(section.title)")
+        .accessibilityAddTraits(here ? .isSelected : [])
     }
 }

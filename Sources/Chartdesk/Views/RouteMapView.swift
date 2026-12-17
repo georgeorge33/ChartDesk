@@ -153,6 +153,16 @@ struct RouteMapView: View {
             guard let request, let airport = WorldData.airport(request.airport) else { return }
             go(to: airport)
         }
+        // The View menu's Zoom In, Zoom Out and Zoom to Fit, while the map is what it would
+        // act on: the same steps as the buttons on the map, and the same Fit.
+        .onChange(of: browser.mapCommand) { _, command in
+            guard let command else { return }
+            switch command.kind {
+            case .zoomIn: zoom(by: Self.zoomStep, around: nil)
+            case .zoomOut: zoom(by: 1 / Self.zoomStep, around: nil)
+            case .fit: fitRoute()
+            }
+        }
         .onChange(of: browser.airportQuery) { _, query in
             let code = query.trimmingCharacters(in: .whitespacesAndNewlines)
             guard code.count >= 4, let airport = WorldData.airport(code) else { return }
@@ -266,6 +276,10 @@ struct RouteMapView: View {
     /// written in, because a kilometre is a kilometre whatever size the window is.
     private var metresAcross: Double { degreesAcross * 111_000 }
 
+    /// How far one press of a zoom button goes, in or out. The View menu's Zoom In and Zoom
+    /// Out take the same step, so the two cannot drift apart.
+    private static let zoomStep: CGFloat = 1.4
+
     /// The zoom buttons. Through `show`, because the map view goes where `mapRect` says: a
     /// change to the camera alone was a readout that changed and a map that did not.
     private func zoom(by factor: CGFloat, around point: CGPoint?) {
@@ -328,7 +342,8 @@ struct RouteMapView: View {
         Button {
             showsLayers.toggle()
         } label: {
-            Image(systemName: "square.3.layers.3d")
+            Label("Layers", systemImage: "square.3.layers.3d")
+                .labelStyle(.iconOnly)
                 .font(.system(size: 13, weight: .medium))
                 .frame(width: 30, height: 30)
         }
@@ -338,7 +353,7 @@ struct RouteMapView: View {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .strokeBorder(Color.ngSeparator)
         }
-        .help("Layers")
+        .help("Base map and what's drawn over it")
         .popover(isPresented: $showsLayers, arrowEdge: .bottom) {
             MapLayerPanel()
         }
@@ -358,7 +373,7 @@ struct RouteMapView: View {
                     Text("\(waypoints.count) fixes"
                          + (waypoints.contains(where: \.isProcedure) ? " · SID/STAR in orange" : ""))
                         .font(.ngSmall)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
             } else {
                 Text("No flight loaded")
@@ -369,26 +384,29 @@ struct RouteMapView: View {
             HStack(spacing: 6) {
                 Button("Fit") { fitRoute() }
                     .help("Frame the flight")
-                Button {
-                    zoom(by: 1.4, around: nil)
-                } label: {
-                    Image(systemName: "plus.magnifyingglass")
+                Button("Zoom In", systemImage: "plus.magnifyingglass") {
+                    zoom(by: Self.zoomStep, around: nil)
                 }
-                Button {
-                    zoom(by: 1 / 1.4, around: nil)
-                } label: {
-                    Image(systemName: "minus.magnifyingglass")
+                .labelStyle(.iconOnly)
+                .help("Zoom in on the map")
+                Button("Zoom Out", systemImage: "minus.magnifyingglass") {
+                    zoom(by: 1 / Self.zoomStep, around: nil)
                 }
+                .labelStyle(.iconOnly)
+                .help("Zoom out on the map")
             }
             .controlSize(.small)
+            // These draw in the tint, and the navy one is all but lost on the card.
+            .tint(Color.ngAccentText)
 
             Text(readout)
                 .font(.ngSmallMono)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
 
             // As wide as the rest of the card and no wider: the bar would take the whole map.
             LayoutLoading(fetching: ground.fetching, bulk: ground.bulk,
-                          waiting: ground.waiting, download: ground.download)
+                          waiting: ground.waiting, download: ground.download,
+                          stop: { ground.stopFetchingLayouts() })
                 .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity)
         }
         .fixedSize(horizontal: true, vertical: false)
@@ -426,7 +444,9 @@ struct RouteMapView: View {
             }
         }
         found.append("OurAirports · airports and runways")
-        found.append(contentsOf: browser.baseMap.attribution)
+        // Not Apple's: the map view puts Apple's logo and its Legal link in the opposite
+        // corner itself, which is the credit Apple asks for, and a second one here only
+        // repeated it.
         return found
     }
 
@@ -487,20 +507,9 @@ struct RouteMapView: View {
     private var credit: some View {
         VStack(alignment: .trailing, spacing: 1) {
             ForEach(credits, id: \.self) { line in
-                // Apple's own mark for Apple's own maps: the logo is in SF Symbols, which
-                // is where a Mac app is meant to get it from.
-                if line == BaseMap.appleAttribution {
-                    HStack(spacing: 2) {
-                        Image(systemName: "apple.logo").font(.system(size: 4.5))
-                        Text(line)
-                    }
+                Text(line)
                     .font(.ngCredit)
                     .foregroundStyle(.tertiary)
-                } else {
-                    Text(line)
-                        .font(.ngCredit)
-                        .foregroundStyle(.tertiary)
-                }
             }
         }
         // On something, like the rest of the furniture: over a stack of airspace these are
@@ -513,6 +522,10 @@ struct RouteMapView: View {
                 .strokeBorder(Color.ngSeparator)
         }
         .padding(12)
+        // Never into the opposite corner, where the map view puts Apple's logo and its Legal
+        // link, which Apple asks be left unobscured. Those reach about a hundred points in
+        // from the left; in a map too narrow for both, these lines wrap before they get there.
+        .padding(.leading, 120)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         // The map is underneath and takes every click; this is four lines of text.
         .allowsHitTesting(false)
@@ -556,6 +569,8 @@ private struct LayoutLoading: View {
     let bulk: AirportLayoutStore.Bulk?
     let waiting: Int
     let download: LayoutDownload
+    /// Stops a fetch of all your airports: the same stop as the Layers panel's Stop button.
+    let stop: @MainActor () -> Void
 
     /// Still shown for a moment after an airport has come, so that one airport after another
     /// reads as one bar rather than one that blinks between them.
@@ -576,16 +591,28 @@ private struct LayoutLoading: View {
                         Text(detail)
                             .font(.ngSmall)
                             .monospacedDigit()
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
-                    ProgressView(value: fraction)
-                        .progressViewStyle(.linear)
-                        .tint(Color.ngAccentText)
-                        .animation(.easeOut(duration: 0.2), value: fraction)
+                    HStack(spacing: 6) {
+                        ProgressView(value: fraction)
+                            .progressViewStyle(.linear)
+                            .tint(Color.ngAccentText)
+                            .animation(.easeOut(duration: 0.2), value: fraction)
+                        // Where the fetch of all your airports can be stopped without opening
+                        // the Layers panel to find its Stop.
+                        if bulk?.isRunning == true {
+                            Button("Stop Fetching Layouts", systemImage: "xmark.circle.fill",
+                                   action: stop)
+                                .labelStyle(.iconOnly)
+                                .buttonStyle(.borderless)
+                                .controlSize(.small)
+                                .tint(Color.ngAccentText)
+                                .help("Stop fetching your airports' layouts")
+                        }
+                    }
                 }
-                .help("Airport layouts come from the X-Plane Scenery Gateway, one airport at a "
-                      + "time, and are kept on this Mac once they have.")
+                .help("Airport layouts from the X-Plane Gateway, one at a time, kept on this Mac")
                 .transition(.opacity)
             }
         }
@@ -610,7 +637,9 @@ private struct LayoutLoading: View {
 
     private var title: String {
         if let bulk, bulk.isRunning { return "Fetching your airports" }
-        return "Loading \(fetching ?? last ?? "")"
+        // What is on its way, rather than that something is.
+        let code = fetching ?? last ?? ""
+        return code.isEmpty ? "Ground layout" : "\(code) ground layout"
     }
 
     private var detail: String {

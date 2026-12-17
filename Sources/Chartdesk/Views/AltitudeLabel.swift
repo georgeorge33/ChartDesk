@@ -30,6 +30,34 @@ struct AltitudeLabel: View {
     }
 
     var body: some View {
+        drawn
+            // One thing to VoiceOver, and in words: the bars are what say which kind of
+            // restriction it is, and a bar is not something VoiceOver can read out.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
+    }
+
+    /// What VoiceOver says for it, in the order the column draws them: a block is always
+    /// stated in full, and only then can a ditto stand in for a figure.
+    private var spoken: String {
+        switch constraint {
+        case .between(let ceiling, let floor)?:
+            return "between \(Self.text(for: floor)) and \(Self.text(for: ceiling))"
+        case _ where repeatsAbove:
+            return "same as above"
+        case .at(let level)?:
+            return "at \(Self.text(for: level))"
+        case .atOrAbove(let level)?:
+            return "at or above \(Self.text(for: level))"
+        case .atOrBelow(let level)?:
+            return "at or below \(Self.text(for: level))"
+        case nil:
+            return "predicted \(Self.text(for: feet))"
+        }
+    }
+
+    @ViewBuilder
+    private var drawn: some View {
         if case .between(let ceiling, let floor) = constraint {
             // Two figures, stacked: a ceiling with its bar above, a floor with its bar below.
             VStack(alignment: .trailing, spacing: 0) {

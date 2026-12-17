@@ -73,17 +73,15 @@ whenever openAIP airspace is being drawn, and beside the choice in the Layers pa
 
 ## Apple Maps — Apple's own terms
 
-**What:** the Satellite base map, which is `MKMapSnapshotter` imagery from Apple Maps,
-reprojected onto the globe. Nothing is bundled and nothing is stored: Apple does not permit
-an app to keep its own copy of map imagery, which is why this one needs the network every
-time and the drawn map stays underneath it.
+**What:** the base map, Map or Satellite, which is Apple Maps in MapKit's own map view,
+`MKMapView`. Nothing is bundled and nothing is stored: Apple does not permit an app to keep
+its own copy of map imagery, which is why this one needs the network every time.
 
 **Terms:** MapKit's, as part of the Apple Developer Program agreement. No key or account is
 needed to use it in a Mac app. Apple asks that its maps be credited where they are shown and
-that the credit not be obscured — `MKMapView` draws that itself, and a snapshot does not, so
-the map draws it: the Apple logo and "Apple Maps" sit in the corner with the other credits
-whenever Apple's imagery is on the sheet, and the Layers panel links to Apple's own notices
-at [gspe21-ssl.ls.apple.com](https://gspe21-ssl.ls.apple.com/html/attribution.html).
+that the credit not be obscured — `MKMapView` does that itself, showing Apple's logo and a
+Legal link to Apple's notices in the corner of the map. The app's own credits keep to the
+opposite corner, clear of them.
 
 Esri's World Imagery was the obvious alternative and is not usable here: it requires an
 ArcGIS licence.

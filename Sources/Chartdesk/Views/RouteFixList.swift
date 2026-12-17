@@ -77,6 +77,7 @@ struct RouteFixList: View {
         VStack(spacing: 1) {
             Text("Route Map")
                 .font(.ng(size: 18, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
 
             if let plan = flight.plan {
                 Text(plan.pair)
@@ -86,7 +87,7 @@ struct RouteFixList: View {
                 Text("\(waypoints.count) fixes"
                      + (plan.aircraft.map { " · \($0)" } ?? ""))
                     .font(.ngSmall)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             } else {
                 Text("No flight loaded")
                     .font(.ng(.subheadline))
@@ -112,7 +113,7 @@ struct RouteFixList: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text("\(library.airports.count) of your airports are on the map either way.")
                 .font(.ngSmall)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Spacer(minLength: 0)
         }
@@ -152,6 +153,9 @@ struct RouteFixList: View {
                     }
                 }
                 .padding(.vertical, 1)
+                // One line to VoiceOver — the fix, its airway, its altitude — as it is to
+                // the eye, rather than three stops along the row.
+                .accessibilityElement(children: .combine)
             }
         }
         .listStyle(.inset)
