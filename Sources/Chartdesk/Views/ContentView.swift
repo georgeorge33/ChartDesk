@@ -111,15 +111,37 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .showAirportLayouts)) { _ in
             openWindow(id: "airportLayouts")
         }
-        .alert("Software Update", isPresented: $updater.showMessage) {
+        .alert(updateReportTitle, isPresented: $updater.showMessage) {
             Button("OK", role: .cancel) { }
         } message: {
-            Text(updater.message ?? "")
+            if let detail = updateReportDetail {
+                Text(detail)
+            }
         }
         // Here rather than on the window group, whose saved size and place are filed under
         // the type of the view it was given: a modifier added there would have every window
         // open at the default size once.
         .ngTypeface()
+    }
+
+    // MARK: Update report
+
+    /// What a check for updates came to, laid out the way an alert wants it. Most answers are one
+    /// short sentence — "Chartdesk 1.3.0 is the newest version." — and that is the title, where
+    /// a heading of "Software Update" said nothing the answer did not. A longer one is a problem
+    /// `gh` reported in its own words, and it goes under a title that says what it came to.
+    private var updateReportTitle: String {
+        updateReportIsShort ? (updater.message ?? "") : "Chartdesk couldn't be updated."
+    }
+
+    private var updateReportDetail: String? {
+        updateReportIsShort ? nil : updater.message
+    }
+
+    /// One line that an alert's title holds in two: about 75 characters.
+    private var updateReportIsShort: Bool {
+        guard let text = updater.message else { return true }
+        return text.count <= 75 && !text.contains("\n")
     }
 
     private func finishStartingIfReady() {
@@ -257,7 +279,7 @@ struct WelcomeView: View {
                         Text(Bundle.main.appVersion)
                             .font(.ngSmall)
                             .monospacedDigit()
-                            .foregroundStyle(Bundle.main.isCandidateBuild ? Color.orange : .secondary)
+                            .foregroundStyle(Bundle.main.isCandidateBuild ? Color.ngCaution : .secondary)
                     }
                 }
             }

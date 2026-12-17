@@ -47,6 +47,9 @@ struct ChartdeskApp: App {
         .windowToolbarStyle(.unified)
         .windowResizability(.contentMinSize)
         .commands {
+            // The View menu's own Show Sidebar, Show Toolbar and Customize Toolbar….
+            SidebarCommands()
+            ToolbarCommands()
             ChartdeskCommands(library: library,
                               browser: browser,
                               viewer: viewer,

@@ -4,6 +4,9 @@ import SwiftUI
 /// Opens AppKit's own toolbar customisation sheet for the chart window. SwiftUI builds the
 /// palette from the identified items in `ChartDetailView`; there is no API to present it, so
 /// the window is asked directly.
+///
+/// For Settings' own Customize button. The View menu has the system's Customize Toolbar…, which
+/// `ToolbarCommands` puts there.
 enum ToolbarCustomization {
     static func present() {
         let candidates = [NSApp.keyWindow, NSApp.mainWindow].compactMap { $0 } + NSApp.windows
@@ -27,8 +30,22 @@ struct ChartdeskCommands: Commands {
     @ObservedObject var flight: FlightPlanStore
     @ObservedObject var importer: ImportController
 
+    /// The chart on screen, if there is one. The list keeps its selection while the route map or
+    /// the briefing fills the window, and a command that acted on it then would be acting on a
+    /// chart you cannot see — so as far as the menus are concerned there is none.
     private var chart: Chart? {
-        library.chart(id: browser.selectedChartID)
+        guard browser.showsChart else { return nil }
+        return library.chart(id: browser.selectedChartID)
+    }
+
+    /// The route map takes Zoom In, Zoom Out and Zoom to Fit while it is the one showing.
+    private var mapIsShowing: Bool {
+        browser.sidebarSelection == .map
+    }
+
+    /// Something on screen to zoom: a chart, or the map. Not the briefing.
+    private var canZoom: Bool {
+        chart != nil || mapIsShowing
     }
 
     /// What the chart list shows, in its order.
@@ -38,14 +55,28 @@ struct ChartdeskCommands: Commands {
 
     var body: some Commands {
 
+        // In the sidebar's order, and each only when the sidebar has a row for it.
         CommandGroup(after: .sidebar) {
+            Divider()
+
+            Button("Pinned Charts") {
+                browser.sidebarSelection = .pinned
+            }
+            .disabled(library.pinnedCharts.isEmpty)
+
+            Button("Briefing") {
+                browser.sidebarSelection = .briefing
+            }
+            .disabled(flight.plan == nil)
+
             Button("Route Map") {
                 browser.sidebarSelection = .map
             }
             .keyboardShortcut("m", modifiers: [.command, .shift])
         }
 
-        CommandGroup(after: .appInfo) {
+        // With Settings rather than under About, which keeps a group to itself.
+        CommandGroup(after: .appSettings) {
             Button("Check for Updates…") {
                 updater.check(manual: true)
             }
@@ -73,7 +104,7 @@ struct ChartdeskCommands: Commands {
 
             Divider()
 
-            Button(flight.isFetching ? "Loading Flight…" : "Load SimBrief Flight") {
+            Button("Load SimBrief Flight") {
                 flight.refresh()
             }
             .keyboardShortcut("b", modifiers: [.command, .shift])
@@ -106,67 +137,96 @@ struct ChartdeskCommands: Commands {
         }
 
         CommandGroup(replacing: .printItem) {
-            Button("Print Chart…") {
+            Button {
                 if let chart = chart { ChartActions.printChart(chart, state: browser, marks: marks) }
+            } label: {
+                Label("Print Chart…", systemImage: "printer")
             }
             .keyboardShortcut("p", modifiers: .command)
             .disabled(chart == nil)
         }
 
-        // Edit — the only undoable thing in Chartdesk is marking up a chart, so the standard
-        // pair is pointed at that rather than left doing nothing.
+        // Edit. Typing comes first: a text field with something to take back gets it, which is
+        // every field in the app and the one a text mark is typed into. Failing that, the marks
+        // on the chart on screen, the only other undoable thing in Chartdesk. Never disabled,
+        // because whether the field can undo is not something these menus are told; when
+        // neither can, the command does nothing.
         CommandGroup(replacing: .undoRedo) {
-            Button("Undo Mark") {
-                marks.undo(browser.selectedChartID)
+            Button {
+                undo()
+            } label: {
+                Label("Undo", systemImage: "arrow.uturn.backward")
             }
             .keyboardShortcut("z", modifiers: .command)
-            .disabled(!marks.canUndo(browser.selectedChartID))
 
-            Button("Redo Mark") {
-                marks.redo(browser.selectedChartID)
+            Button {
+                redo()
+            } label: {
+                Label("Redo", systemImage: "arrow.uturn.forward")
             }
             .keyboardShortcut("z", modifiers: [.command, .shift])
-            .disabled(!marks.canRedo(browser.selectedChartID))
         }
 
-        // View
+        // View. The symbols are the toolbar's, so a command and its button look alike.
         CommandGroup(after: .toolbar) {
             Divider()
 
-            Button("Customize Toolbar…") {
-                ToolbarCustomization.present()
+            Button {
+                if mapIsShowing { browser.sendToMap(.zoomIn) } else { viewer.zoomIn() }
+            } label: {
+                Label("Zoom In", systemImage: "plus.magnifyingglass")
             }
+            .keyboardShortcut("+", modifiers: .command)
+            .disabled(!canZoom)
+
+            Button {
+                if mapIsShowing { browser.sendToMap(.zoomOut) } else { viewer.zoomOut() }
+            } label: {
+                Label("Zoom Out", systemImage: "minus.magnifyingglass")
+            }
+            .keyboardShortcut("-", modifiers: .command)
+            .disabled(!canZoom)
+
+            Button {
+                if mapIsShowing { browser.sendToMap(.fit) } else { viewer.zoomToFit() }
+            } label: {
+                Label("Zoom to Fit", systemImage: "arrow.up.left.and.arrow.down.right")
+            }
+            .keyboardShortcut("0", modifiers: .command)
+            .disabled(!canZoom)
+
+            Button {
+                viewer.actualSize()
+            } label: {
+                Label("Actual Size", systemImage: "1.magnifyingglass")
+            }
+            .keyboardShortcut("9", modifiers: .command)
+            .disabled(chart == nil)
 
             Divider()
 
-            Button("Zoom In") { viewer.zoomIn() }
-                .keyboardShortcut("+", modifiers: .command)
-                .disabled(chart == nil)
+            Button {
+                browser.rotateRight()
+            } label: {
+                Label("Rotate Right", systemImage: "rotate.right")
+            }
+            .keyboardShortcut("r", modifiers: [.command, .shift])
+            .disabled(chart == nil)
 
-            Button("Zoom Out") { viewer.zoomOut() }
-                .keyboardShortcut("-", modifiers: .command)
-                .disabled(chart == nil)
+            Button {
+                browser.rotateLeft()
+            } label: {
+                Label("Rotate Left", systemImage: "rotate.left")
+            }
+            .keyboardShortcut("l", modifiers: [.command, .shift])
+            .disabled(chart == nil)
 
-            Button("Zoom to Fit") { viewer.zoomToFit() }
-                .keyboardShortcut("0", modifiers: .command)
-                .disabled(chart == nil)
-
-            Button("Actual Size") { viewer.actualSize() }
-                .keyboardShortcut("9", modifiers: .command)
-                .disabled(chart == nil)
-
-            Divider()
-
-            Button("Rotate Right") { browser.rotateRight() }
-                .keyboardShortcut("r", modifiers: [.command, .shift])
-                .disabled(chart == nil)
-
-            Button("Rotate Left") { browser.rotateLeft() }
-                .keyboardShortcut("l", modifiers: [.command, .shift])
-                .disabled(chart == nil)
-
-            Button("Reset Rotation") { browser.resetRotation() }
-                .disabled(chart == nil || browser.rotation == 0)
+            Button {
+                browser.resetRotation()
+            } label: {
+                Label("Reset Rotation", systemImage: "arrow.counterclockwise")
+            }
+            .disabled(chart == nil || browser.rotation == 0)
         }
 
         WindowCommands()
@@ -205,6 +265,21 @@ struct ChartdeskCommands: Commands {
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(chart == nil)
 
+            // A submenu ticked at the category the chart is in now.
+            Picker("Move to Category", selection: Binding<ChartCategory?>(
+                get: { chart?.category },
+                set: { picked in
+                    if let category = picked, let current = chart {
+                        library.setCategory(category, for: current)
+                    }
+                })) {
+                ForEach(ChartCategory.displayOrder) { category in
+                    Text(category.displayName).tag(Optional(category))
+                }
+            }
+            .pickerStyle(.menu)
+            .disabled(chart == nil)
+
             Divider()
 
             Button("Search Airports") {
@@ -228,11 +303,14 @@ struct ChartdeskCommands: Commands {
 
             Divider()
 
+            // Ticked at the tool in hand. Choosing one, ticked or not, starts annotating with it.
             ForEach(Array(AnnotationTool.allCases.enumerated()), id: \.element) { index, tool in
-                Button(marks.tool == tool ? "✓ \(tool.displayName)" : tool.displayName) {
-                    marks.tool = tool
-                    marks.isAnnotating = true
-                }
+                Toggle(tool.displayName, isOn: Binding(
+                    get: { marks.tool == tool },
+                    set: { _ in
+                        marks.tool = tool
+                        marks.isAnnotating = true
+                    }))
                 .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .control)
                 .disabled(chart == nil)
             }
@@ -242,11 +320,35 @@ struct ChartdeskCommands: Commands {
             // No Hide Marks here: it shared ⇧⌘M with Route Map, which comes first in the menu
             // bar and so always took the key. Settings and the toolbar's eye still hide them.
             Button("Clear Marks on This Chart") {
-                marks.clear(browser.selectedChartID)
+                marks.clear(chart?.id)
             }
-            .disabled(!marks.hasMarks(for: browser.selectedChartID))
+            .disabled(!marks.hasMarks(for: chart?.id))
         }
 
+    }
+
+    // MARK: - Undo
+
+    /// The field editor of the text field being typed in, if one is. Every text field in a
+    /// window shares one, so this is the one place to ask about typing.
+    private var fieldEditor: NSTextView? {
+        NSApp.keyWindow?.firstResponder as? NSTextView
+    }
+
+    private func undo() {
+        if let typing = fieldEditor?.undoManager, typing.canUndo {
+            typing.undo()
+            return
+        }
+        marks.undo(chart?.id)
+    }
+
+    private func redo() {
+        if let typing = fieldEditor?.undoManager, typing.canRedo {
+            typing.redo()
+            return
+        }
+        marks.redo(chart?.id)
     }
 
     // MARK: - Helpers
@@ -281,12 +383,12 @@ private struct WindowCommands: Commands {
         // makes them a submenu of their own rather than four more lines of the View menu.
         CommandGroup(after: .windowArrangement) {
             Menu("Debug") {
-                Button("Performance…") {
+                Button("Performance") {
                     NotificationCenter.default.post(name: .showPerformance, object: nil)
                 }
                 .keyboardShortcut("p", modifiers: [.command, .option])
 
-                Button("Airport Layouts…") {
+                Button("Airport Layouts") {
                     NotificationCenter.default.post(name: .showAirportLayouts, object: nil)
                 }
                 .keyboardShortcut("l", modifiers: [.command, .option])

@@ -45,7 +45,7 @@ struct StartupScreen: View {
                         .font(.ngSmall)
                         .monospacedDigit()
                         // Orange for a candidate, the same as the badge in the corner.
-                        .foregroundStyle(Bundle.main.isCandidateBuild ? Color.orange : Color.ngAccentText)
+                        .foregroundStyle(Bundle.main.isCandidateBuild ? Color.ngCaution : Color.ngAccentText)
                         .padding(.top, 3)
                 }
 

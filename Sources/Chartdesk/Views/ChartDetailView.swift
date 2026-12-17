@@ -63,9 +63,32 @@ struct ChartDetailView: View {
     @EnvironmentObject private var annotations: AnnotationStore
     @EnvironmentObject private var flight: FlightPlanStore
     @StateObject private var model = ChartRenderModel()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var chart: Chart? {
         library.chart(id: browser.selectedChartID)
+    }
+
+    /// The loaded flight, under the route map's and the briefing's title, the way the sidebar
+    /// heads it: "BAW117 · EGLL → KJFK", or the city pair alone for a plan with no number.
+    private var flightSubtitle: String {
+        guard let plan = flight.plan else { return "" }
+        if plan.pair.isEmpty || plan.title == plan.pair { return plan.title }
+        return "\(plan.title) · \(plan.pair)"
+    }
+
+    /// The window's title with no chart open: the airport the list is showing, or Pinned Charts.
+    /// Never the app's own name, which is not a window's title.
+    private var placeholderTitle: String {
+        if browser.sidebarSelection == .pinned { return "Pinned Charts" }
+        guard let code = browser.sidebarSelection?.airportCode else { return "" }
+        // As the sidebar names it, which is Unsorted rather than ZZZZ for the files with no code.
+        return library.airport(code: code)?.displayTitle ?? code
+    }
+
+    /// The annotation palette rises from the bottom edge, or with Reduce Motion on, fades in.
+    private var paletteTransition: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity)
     }
 
     private var renderKey: String {
@@ -91,8 +114,12 @@ struct ChartDetailView: View {
         // The map is a selection rather than a window, so this pane is where it draws.
         if browser.sidebarSelection == .map {
             RouteMapView()
+                .navigationTitle("Route Map")
+                .navigationSubtitle(flightSubtitle)
         } else if browser.sidebarSelection == .briefing {
             BriefingView()
+                .navigationTitle("Briefing")
+                .navigationSubtitle(flightSubtitle)
         } else {
             chartBody
         }
@@ -122,20 +149,20 @@ struct ChartDetailView: View {
                     loadingOverlay
                 }
             } else {
-                NoChartSelectedView(background: browser.canvasColor)
+                NoChartSelectedView(canvas: browser.canvasBackground)
             }
         }
         .overlay(alignment: .bottom) {
             VStack(spacing: 10) {
                 if annotations.isAnnotating, chart != nil {
                     AnnotationPalette(chartID: chart?.id)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .transition(paletteTransition)
                 }
             }
             .padding(.bottom, 20)
         }
         .animation(.easeOut(duration: 0.16), value: annotations.isAnnotating)
-        .navigationTitle(chart?.title ?? "Chartdesk")
+        .navigationTitle(chart?.title ?? placeholderTitle)
         .navigationSubtitle(subtitle)
         .toolbar(id: "chart", content: toolbarContent)
         .toolbarBackground(Color.ngWindow, for: .windowToolbar)
@@ -183,10 +210,15 @@ struct ChartDetailView: View {
     /// customisation sheet rather than on the bar.
     ///
     /// Split across three builders because `ToolbarContentBuilder` takes at most ten children.
+    ///
+    /// macOS draws a run of items as one glass group, so a fixed space between the runs makes
+    /// three of them: marking up, the view, and the file.
     @ToolbarContentBuilder
     private func toolbarContent() -> some CustomizableToolbarContent {
         markupItems()
+        ToolbarSpacer(.fixed, placement: .primaryAction)
         viewItems()
+        ToolbarSpacer(.fixed, placement: .primaryAction)
         fileItems()
     }
 
@@ -206,12 +238,13 @@ struct ChartDetailView: View {
         }
 
         ToolbarItem(id: "annotate", placement: .primaryAction) {
-            Button {
-                annotations.isAnnotating.toggle()
-            } label: {
-                Label("Annotate",
-                      systemImage: annotations.isAnnotating ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle")
+            // The system's own on state says it is switched on, rather than a filled glyph.
+            Toggle(isOn: $annotations.isAnnotating) {
+                Label("Annotate", systemImage: "pencil.tip.crop.circle")
             }
+            .toggleStyle(.button)
+            // Switched on, the glyph is drawn in the tint, where the navy fails as a foreground.
+            .tint(Color.ngAccentText)
             .disabled(chart == nil)
             .help(annotations.isAnnotating ? "Stop drawing on this chart" : "Draw on this chart")
         }
@@ -220,7 +253,8 @@ struct ChartDetailView: View {
             Button {
                 annotations.showMarks.toggle()
             } label: {
-                Label("Show Marks", systemImage: annotations.showMarks ? "eye" : "eye.slash")
+                Label(annotations.showMarks ? "Hide Marks" : "Show Marks",
+                      systemImage: annotations.showMarks ? "eye" : "eye.slash")
             }
             .help(annotations.showMarks ? "Hide every mark" : "Show marks again")
         }
@@ -254,7 +288,7 @@ struct ChartDetailView: View {
             Button {
                 browser.rotateRight()
             } label: {
-                Label("Rotate Right", systemImage: "arrow.clockwise")
+                Label("Rotate Right", systemImage: "rotate.right")
             }
             .disabled(chart == nil)
             .help("Rotate 90° clockwise")
@@ -264,7 +298,7 @@ struct ChartDetailView: View {
             Button {
                 browser.rotateLeft()
             } label: {
-                Label("Rotate Left", systemImage: "arrow.counterclockwise")
+                Label("Rotate Left", systemImage: "rotate.left")
             }
             .disabled(chart == nil)
             .help("Rotate 90° anticlockwise")
@@ -274,7 +308,7 @@ struct ChartDetailView: View {
             Button {
                 browser.resetRotation()
             } label: {
-                Label("Reset Rotation", systemImage: "arrow.counterclockwise.circle")
+                Label("Reset Rotation", systemImage: "arrow.counterclockwise")
             }
             .disabled(chart == nil || browser.rotation == 0)
             .help("Put the chart back upright")
@@ -296,6 +330,8 @@ struct ChartDetailView: View {
                 .frame(minWidth: 48)
                 .help("Current zoom level")
         }
+        // A reading rather than a control, so without the glass a button sits on.
+        .sharedBackgroundVisibility(.hidden)
 
         ToolbarItem(id: "zoom.in", placement: .primaryAction) {
             Button {
@@ -345,7 +381,7 @@ struct ChartDetailView: View {
             Button {
                 if let chart = chart { ChartActions.copyToPasteboard(chart, state: browser, marks: annotations) }
             } label: {
-                Label("Copy Image", systemImage: "doc.on.doc")
+                Label("Copy Image", systemImage: "document.on.document")
             }
             .disabled(chart == nil)
             .help("Copy the chart as it is shown")
@@ -355,7 +391,7 @@ struct ChartDetailView: View {
             Button {
                 if let chart = chart { ChartActions.exportPNG(chart, state: browser, marks: annotations) }
             } label: {
-                Label("Export as PNG…", systemImage: "square.and.arrow.down")
+                Label("Export as PNG…", systemImage: "square.and.arrow.up")
             }
             .disabled(chart == nil)
             .help("Save a copy of the chart as it is shown")
@@ -381,17 +417,18 @@ struct ChartDetailView: View {
                     Button("Export as PNG…") { ChartActions.exportPNG(chart, state: browser, marks: annotations) }
                     Button("Print…") { ChartActions.printChart(chart, state: browser, marks: annotations) }
                     Divider()
-                    Menu("Move to Category") {
+                    // A submenu ticked at the category the chart is in now.
+                    Picker("Move to Category", selection: Binding(
+                        get: { chart.category },
+                        set: { library.setCategory($0, for: chart) })) {
                         ForEach(ChartCategory.displayOrder) { category in
-                            Button(category.displayName) {
-                                library.setCategory(category, for: chart)
-                            }
-                            .disabled(category == chart.category)
+                            Text(category.displayName).tag(category)
                         }
                     }
+                    .pickerStyle(.menu)
                 }
             } label: {
-                Label("Chart Actions", systemImage: "ellipsis.circle")
+                Label("Chart Actions", systemImage: "ellipsis")
             }
             .disabled(chart == nil)
             .help("More chart actions")
@@ -408,7 +445,7 @@ struct ChartDetailView: View {
 
 private struct NoChartSelectedView: View {
 
-    let background: NSColor
+    let canvas: CanvasBackground
 
     var body: some View {
         VStack(spacing: 10) {
@@ -421,7 +458,10 @@ private struct NoChartSelectedView: View {
                 .font(.ng(.callout))
                 .foregroundStyle(.secondary)
         }
+        // In the canvas's own appearance. The app's dark label colours measure about 1.1:1 on
+        // the Light Grey canvas; drawn as light there, they read as they do on the other two.
+        .environment(\.colorScheme, canvas == .light ? .light : .dark)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(nsColor: background))
+        .background(Color(nsColor: canvas.color))
     }
 }

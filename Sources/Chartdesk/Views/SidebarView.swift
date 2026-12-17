@@ -28,7 +28,7 @@ struct SidebarView: View {
             if let problem = flight.problem {
                 Text(problem)
                     .font(.ngSmall)
-                    .foregroundStyle(Color.orange)
+                    .foregroundStyle(Color.ngCaution)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -44,40 +44,52 @@ struct SidebarView: View {
                         .lineLimit(1)
                     if let subtitle = flight.plan?.subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
                 }
                 .ngTypeface(.subheadline, weight: .semibold)
                 Spacer(minLength: 0)
 
-                // Next to the section it removes, rather than only in Settings: this is where
-                // you are when you decide you are done with a flight.
-                Button {
-                    flight.clear()
-                } label: {
-                    Image(systemName: "xmark")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("Clear this flight and remove the section")
-
-                if flight.isFetching {
-                    ProgressView().progressViewStyle(.circular).controlSize(.mini)
-                } else {
+                // Each a 20-point target round its glyph, side by side with no gap between the
+                // targets, so the glyphs sit about as close as they did before they had them.
+                HStack(spacing: 0) {
+                    // Next to the section it removes, rather than only in Settings: this is
+                    // where you are when you decide you are done with a flight.
                     Button {
-                        flight.refresh()
+                        flight.clear()
                     } label: {
-                        Image(systemName: "arrow.clockwise")
+                        Image(systemName: "xmark")
+                            .frame(minWidth: 20, minHeight: 20)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(Color.ngAccentText)
-                    .help("Fetch the latest flight from SimBrief")
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Clear Flight")
+                    .help("Clear this flight and remove the section")
+
+                    if flight.isFetching {
+                        // The same width as the button it stands in for, so nothing shifts.
+                        ProgressView().progressViewStyle(.circular).controlSize(.mini)
+                            .frame(minWidth: 20, minHeight: 20)
+                    } else {
+                        Button {
+                            flight.refresh()
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                                .frame(minWidth: 20, minHeight: 20)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Color.ngAccentText)
+                        .accessibilityLabel("Load SimBrief Flight")
+                        .help("Fetch the latest flight from SimBrief")
+                    }
                 }
             }
             // Eight points, measured: a section header sits on the list's own inset while the
             // footer is a plain row, so this button and the rescan below it were not in the
-            // same column.
+            // same column. Both are 20-point targets with the glyph centred, so they still are.
             .padding(.trailing, 8)
         }
     }
@@ -216,7 +228,7 @@ struct SidebarView: View {
                 Text("\(count)")
                     .font(.ngSmall)
                     .monospacedDigit()
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
         }
         .help(flight.plan == nil
@@ -232,7 +244,7 @@ struct SidebarView: View {
             Text("\(library.pinnedCharts.count)")
                 .font(.ngSmall)
                 .monospacedDigit()
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -252,10 +264,10 @@ struct SidebarView: View {
                     Text(version)
                         .font(.ngSmallBold)
                         .monospacedDigit()
-                        .foregroundStyle(Color.orange)
+                        .foregroundStyle(Color.ngCaution)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.orange.opacity(0.14), in: Capsule(style: .continuous))
+                        .background(Color.ngCaution.opacity(0.14), in: Capsule(style: .continuous))
                 }
             } else {
                 ChecksForUpdates(tip: "Chartdesk \(version).") {
@@ -289,41 +301,55 @@ struct SidebarView: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                     Text("\(days) days old")
                 }
-                .foregroundStyle(Color.orange)
+                .foregroundStyle(Color.ngCaution)
                 .help("The newest file in your chart library is \(days) days old. "
                       + "A LIDO cycle is 28 days, so this set is likely out of date.")
             }
 
-            // Beside the rescan rather than only in the Chart menu: this is where you are
-            // when you have just saved a plate and want it filed.
-            Button {
-                guard let root = library.rootURL else { return }
-                importer.checkNow(libraryRoot: root) { library.rescan() }
-            } label: {
-                Image(systemName: "tray.and.arrow.down")
-            }
-            .buttonStyle(.borderless)
-            .disabled(!library.hasLibrary)
-            .help("Look in \(ChartImporter.downloadsFolder.lastPathComponent) for charts to file")
-
-            if library.isScanning {
-                ProgressView()
-                    .progressViewStyle(.circular)
-                    .controlSize(.small)
-            } else {
+            // Each a 20-point target round its glyph, with no gap between the targets, as in
+            // the flight's header above.
+            HStack(spacing: 0) {
+                // Beside the rescan rather than only in the Chart menu: this is where you are
+                // when you have just saved a plate and want it filed.
                 Button {
-                    library.rescan()
+                    guard let root = library.rootURL else { return }
+                    importer.checkNow(libraryRoot: root) { library.rescan() }
                 } label: {
-                    Image(systemName: "arrow.clockwise")
+                    Image(systemName: "tray.and.arrow.down")
+                        .frame(minWidth: 20, minHeight: 20)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
-                .help("Rescan the chart folder")
+                .disabled(!library.hasLibrary)
+                .accessibilityLabel("File Downloaded Charts")
+                .help("Look in \(ChartImporter.downloadsFolder.lastPathComponent) for charts to file")
+
+                if library.isScanning {
+                    // The same width as the button it stands in for, so nothing shifts.
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .controlSize(.small)
+                        .frame(minWidth: 20, minHeight: 20)
+                } else {
+                    Button {
+                        library.rescan()
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .frame(minWidth: 20, minHeight: 20)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Rescan Library")
+                    .help("Rescan the chart folder")
+                }
             }
         }
         .font(.ngSmall)
         .foregroundStyle(.secondary)
         .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        // Three and a half rather than seven: the buttons' 20-point targets are the tallest
+        // thing in the strip now, and this keeps it the height it was round a line of text.
+        .padding(.vertical, 3.5)
     }
 
     /// Return in the search field. With the map open it shows the airport on the map and
@@ -357,14 +383,16 @@ struct OutOfDateClock: View {
 
     var body: some View {
         Image(systemName: "clock.badge.exclamationmark")
-            .foregroundStyle(Color.orange)
+            .foregroundStyle(Color.ngCaution)
+            .accessibilityLabel("Charts out of date")
             .help(help)
     }
 
+    /// Without the airport's code, which is beside the clock wherever it is shown.
     private var help: String {
         let days = airport.chartAgeInDays ?? Airport.outOfDateAfterDays
-        return "The newest chart for \(airport.code) is \(days) days old. A LIDO cycle is "
-            + "\(Airport.outOfDateAfterDays) days, so these are probably out of date."
+        return "Newest chart is \(days) days old, older than a "
+            + "\(Airport.outOfDateAfterDays)-day cycle"
     }
 }
 
@@ -401,7 +429,7 @@ private struct AirportRow: View {
             Text("\(airport.charts.count)")
                 .font(.ngSmall)
                 .monospacedDigit()
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
         .padding(.vertical, 1)
         .accessibilityElement(children: .combine)
@@ -426,6 +454,8 @@ private struct EmptyLibraryNotice: View {
                 library.chooseFolder()
             }
             .controlSize(.small)
+            // Its title is drawn in the tint here, and the navy fails as a foreground.
+            .tint(Color.ngAccentText)
         }
         .padding(20)
     }
@@ -475,7 +505,7 @@ private struct FlightAirportRow: View {
                 .padding(.vertical, 2)
                 .background(Color.ngAccent.opacity(chartCount == nil ? 0.25 : 1),
                             in: RoundedRectangle(cornerRadius: 3, style: .continuous))
-                .foregroundStyle(chartCount == nil ? Color.secondary : Color.white)
+                .foregroundStyle(chartCount == nil ? Color.secondary : Color.ngOnAccent)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(field.icao)
@@ -485,7 +515,7 @@ private struct FlightAirportRow: View {
                     Text(detail)
                         .font(.ngSmall)
                         .foregroundStyle(chartCount == nil || isMissingChart
-                                         ? Color.orange : Color.secondary)
+                                         ? Color.ngCaution : Color.secondary)
                         .lineLimit(1)
                 }
             }
@@ -496,15 +526,15 @@ private struct FlightAirportRow: View {
                 if isMissingChart {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.ngSmall)
-                        .foregroundStyle(Color.orange)
+                        .foregroundStyle(Color.ngCaution)
                 }
                 Text("\(count)")
                     .font(.ngSmall)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             } else {
                 Image(systemName: "arrow.up.forward.square")
                     .font(.ngSmall)
-                    .foregroundStyle(Color.orange)
+                    .foregroundStyle(Color.ngCaution)
             }
         }
         .contentShape(Rectangle())

@@ -45,9 +45,9 @@ struct ImportBanner: View {
 
             Spacer(minLength: 8)
 
-            Button("Not now") { importer.dismiss() }
+            Button("Not Now") { importer.dismiss() }
                 .buttonStyle(.bordered)
-            Button("File now") { onImport() }
+            Button("File Now") { onImport() }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
         }
@@ -79,14 +79,21 @@ struct ImportReport: View {
             Button {
                 importer.clearReport()
             } label: {
+                // The size of the text beside it, in a 20-point target.
                 Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.ngSmallBold)
+                    .frame(minWidth: 20, minHeight: 20)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
+            .accessibilityLabel("Close")
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        // Nine at the trailing end and six above and below, rather than fourteen and nine: the
+        // close button's 20-point target takes up the difference, so the capsule keeps its size.
+        .padding(.leading, 14)
+        .padding(.trailing, 9)
+        .padding(.vertical, 6)
         .background(.regularMaterial, in: Capsule(style: .continuous))
         .overlay { Capsule(style: .continuous).strokeBorder(Color.ngSeparator) }
         .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
