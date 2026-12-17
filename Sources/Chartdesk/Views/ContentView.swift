@@ -10,6 +10,7 @@ struct ContentView: View {
     @EnvironmentObject private var navdata: NavDataStore
 
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
@@ -68,7 +69,10 @@ struct ContentView: View {
             if updater.installing == nil, !isStarting {
                 if !importer.waiting.isEmpty {
                     ImportBanner(onImport: { importer.performImport() })
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        // With Reduce Motion on it fades in rather than rising from the edge.
+                        .transition(reduceMotion
+                                    ? .opacity
+                                    : .move(edge: .bottom).combined(with: .opacity))
                 } else if importer.report != nil || importer.trouble != nil {
                     ImportReport()
                         .transition(.opacity)

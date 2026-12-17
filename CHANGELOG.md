@@ -74,7 +74,8 @@ The rest of this release brings the app into line with Apple's Human Interface G
   open.
 - **The toolbar is in three groups** — marking up, the view, and the chart's More menu — with
   Annotate a switch that shows the system's on state, and More a plain ellipsis.
-- **Smaller things.** The Downloads banner's buttons are **Not Now** and **File Now**. **No
+- **Smaller things.** The Downloads banner's buttons are **Not Now** and **File Now**, and with
+  Reduce Motion on the banner fades in rather than sliding up. **No
   Chart Selected** can be read on the Light Grey canvas. Check for Updates… puts a short
   answer, such as "Chartdesk 1.3.0 is the newest version.", in the alert's title, where it
   said Software Update. Without the GitHub CLI, updating no longer says the repository is
