@@ -61,29 +61,11 @@ struct ChartDetailView: View {
     @EnvironmentObject private var browser: BrowserState
     @EnvironmentObject private var viewer: ChartViewerController
     @EnvironmentObject private var annotations: AnnotationStore
-    @EnvironmentObject private var flight: FlightPlanStore
     @StateObject private var model = ChartRenderModel()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var chart: Chart? {
         library.chart(id: browser.selectedChartID)
-    }
-
-    /// The loaded flight, under the route map's and the briefing's title, the way the sidebar
-    /// heads it: "BAW117 · EGLL → KJFK", or the city pair alone for a plan with no number.
-    private var flightSubtitle: String {
-        guard let plan = flight.plan else { return "" }
-        if plan.pair.isEmpty || plan.title == plan.pair { return plan.title }
-        return "\(plan.title) · \(plan.pair)"
-    }
-
-    /// The window's title with no chart open: the airport the list is showing, or Pinned Charts.
-    /// Never the app's own name, which is not a window's title.
-    private var placeholderTitle: String {
-        if browser.sidebarSelection == .pinned { return "Pinned Charts" }
-        guard let code = browser.sidebarSelection?.airportCode else { return "" }
-        // As the sidebar names it, which is Unsorted rather than ZZZZ for the files with no code.
-        return library.airport(code: code)?.displayTitle ?? code
     }
 
     /// The annotation palette rises from the bottom edge, or with Reduce Motion on, fades in.
@@ -95,31 +77,14 @@ struct ChartDetailView: View {
         browser.renderKey(for: chart)
     }
 
-    private var subtitle: String {
-        guard let chart = chart else { return "" }
-        var parts: [String] = []
-        if !chart.airportCode.isEmpty && chart.airportCode != Airport.unsortedCode {
-            parts.append(chart.airportCode)
-        }
-        parts.append(chart.category.displayName)
-        if let runway = chart.runway { parts.append("RWY \(runway)") }
-        if browser.rotation != 0 { parts.append("\(browser.rotation)°") }
-
-        let marks = annotations.count(for: chart.id)
-        if marks > 0 { parts.append(marks == 1 ? "1 mark" : "\(marks) marks") }
-        return parts.joined(separator: " · ")
-    }
-
     var body: some View {
         // The map is a selection rather than a window, so this pane is where it draws.
+        // The window's title comes from WindowTitle, on the split view: one set in here never
+        // reaches it.
         if browser.sidebarSelection == .map {
             RouteMapView()
-                .navigationTitle("Route Map")
-                .navigationSubtitle(flightSubtitle)
         } else if browser.sidebarSelection == .briefing {
             BriefingView()
-                .navigationTitle("Briefing")
-                .navigationSubtitle(flightSubtitle)
         } else {
             chartBody
         }
@@ -162,8 +127,6 @@ struct ChartDetailView: View {
             .padding(.bottom, 20)
         }
         .animation(.easeOut(duration: 0.16), value: annotations.isAnnotating)
-        .navigationTitle(chart?.title ?? placeholderTitle)
-        .navigationSubtitle(subtitle)
         .toolbar(id: "chart", content: toolbarContent)
         .toolbarBackground(Color.ngWindow, for: .windowToolbar)
         .onAppear { refresh() }
@@ -330,8 +293,8 @@ struct ChartDetailView: View {
                 .frame(minWidth: 48)
                 .help("Current zoom level")
         }
-        // A reading rather than a control, so without the glass a button sits on.
-        .sharedBackgroundVisibility(.hidden)
+        // Left on the group's glass: taking it off splits the zoom buttons into two groups
+        // either side of the reading.
 
         ToolbarItem(id: "zoom.in", placement: .primaryAction) {
             Button {

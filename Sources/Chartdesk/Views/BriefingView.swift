@@ -125,20 +125,14 @@ struct BriefingColumn: View {
 
     private var header: some View {
         VStack(spacing: 1) {
-            Text("Briefing")
+            // The flight rather than "Briefing", which the window's title says just above.
+            Text(flight.plan.map { $0.pair.isEmpty ? $0.title : $0.pair } ?? "No Flight Loaded")
                 .font(.ng(size: 18, weight: .semibold))
+                .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
             if let plan = flight.plan {
-                Text(plan.pair)
-                    .font(.ng(.subheadline))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
                 Text("SimBrief" + (plan.layout.map { " · \($0) layout" } ?? ""))
                     .font(.ngSmall)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("No flight loaded")
-                    .font(.ng(.subheadline))
                     .foregroundStyle(.secondary)
             }
         }

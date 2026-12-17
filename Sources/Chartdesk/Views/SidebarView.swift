@@ -38,8 +38,11 @@ struct SidebarView: View {
                 }
             }
         } header: {
-            HStack(spacing: 6) {
-                Group {
+            // Two points between the words and the first target, whose glyph sits a few points
+            // inside it: a spacer cost twelve, and with the 20-point targets that cut the
+            // aircraft type short.
+            HStack(spacing: 2) {
+                HStack(spacing: 6) {
                     Text(flight.plan?.title ?? "Flight")
                         .lineLimit(1)
                     if let subtitle = flight.plan?.subtitle, !subtitle.isEmpty {
@@ -49,7 +52,7 @@ struct SidebarView: View {
                     }
                 }
                 .ngTypeface(.subheadline, weight: .semibold)
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 // Each a 20-point target round its glyph, side by side with no gap between the
                 // targets, so the glyphs sit about as close as they did before they had them.

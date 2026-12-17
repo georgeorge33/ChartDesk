@@ -45,6 +45,7 @@ struct ContentView: View {
                     ChartDetailView()
                 }
                 .navigationSplitViewStyle(.balanced)
+                .modifier(WindowTitle())
                 .environmentObject(briefing)
                 .background(Color.ngWindow)
             } else {
