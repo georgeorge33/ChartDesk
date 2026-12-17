@@ -335,17 +335,19 @@ struct ChartdeskCommands: Commands {
         NSApp.keyWindow?.firstResponder as? NSTextView
     }
 
+    /// While a field is being typed in, ⌘Z is about the typing and nothing else: with nothing
+    /// left to undo there it does nothing, rather than reaching past the field for a mark.
     private func undo() {
-        if let typing = fieldEditor?.undoManager, typing.canUndo {
-            typing.undo()
+        if let editor = fieldEditor {
+            if let typing = editor.undoManager, typing.canUndo { typing.undo() }
             return
         }
         marks.undo(chart?.id)
     }
 
     private func redo() {
-        if let typing = fieldEditor?.undoManager, typing.canRedo {
-            typing.redo()
+        if let editor = fieldEditor {
+            if let typing = editor.undoManager, typing.canRedo { typing.redo() }
             return
         }
         marks.redo(chart?.id)
