@@ -395,11 +395,9 @@ private struct MarkupSettingsView: View {
     /// The file every mark is kept in, where `AnnotationFileStore` writes it — or, before the
     /// first mark has been saved, the folder it is going to be written to.
     private func revealMarksFile() {
-        guard let folder = FileManager.default.urls(for: .applicationSupportDirectory,
-                                                    in: .userDomainMask).first?
-            .appendingPathComponent("Chartdesk", isDirectory: true) else { return }
-        let file = folder.appendingPathComponent("annotations.json")
-        let shown = FileManager.default.fileExists(atPath: file.path) ? file : folder
+        guard let file = AnnotationFileStore.fileURL else { return }
+        let shown = FileManager.default.fileExists(atPath: file.path)
+            ? file : file.deletingLastPathComponent()
         NSWorkspace.shared.activateFileViewerSelecting([shown])
     }
 }

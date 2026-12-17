@@ -8,7 +8,8 @@ import Foundation
 /// The chart files themselves are never touched — Chartdesk still only ever reads them.
 enum AnnotationFileStore {
 
-    private static var fileURL: URL? {
+    /// Where they are, which Settings also uses to show the file in Finder.
+    static var fileURL: URL? {
         let manager = FileManager.default
         guard let base = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
         let folder = base.appendingPathComponent("Chartdesk", isDirectory: true)
