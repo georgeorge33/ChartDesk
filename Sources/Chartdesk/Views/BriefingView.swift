@@ -154,7 +154,7 @@ struct BriefingColumn: View {
                 .foregroundStyle(.secondary)
             Spacer(minLength: 8)
             Text(value)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
                 .multilineTextAlignment(.trailing)
         }
         // Read as one, the label with its value, rather than as two things in a column.

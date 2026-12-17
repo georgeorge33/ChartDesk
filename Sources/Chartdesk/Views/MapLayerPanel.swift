@@ -210,6 +210,7 @@ struct MapLayerPanel: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(layer.name)
+        .accessibilityHint(layer.detail)
         .accessibilityAddTraits(picked ? .isSelected : [])
     }
 
