@@ -17,13 +17,16 @@ struct AirportLayoutsView: View {
     @State private var reading = true
     @State private var filter = ""
     @State private var confirmingDelete = false
+    /// The most taxiways first, the order the inventory comes in, until a column's header is
+    /// clicked.
+    @State private var order = [KeyPathComparator(\AirportLayoutSummary.taxiways, order: .reverse)]
 
     private var shown: [AirportLayoutSummary] {
         let wanted = filter.trimmingCharacters(in: .whitespaces).uppercased()
-        guard !wanted.isEmpty else { return airports }
-        return airports.filter {
-            $0.icao.contains(wanted) || $0.name.uppercased().contains(wanted)
+        let matching = wanted.isEmpty ? airports : airports.filter { summary in
+            summary.icao.contains(wanted) || summary.name.uppercased().contains(wanted)
         }
+        return matching.sorted(using: order)
     }
 
     var body: some View {
@@ -44,8 +47,8 @@ struct AirportLayoutsView: View {
                         .frame(maxWidth: 320)
                 }
             } else {
-                Table(shown) {
-                    TableColumn("ICAO") { row in
+                Table(shown, sortOrder: $order) {
+                    TableColumn("ICAO", value: \.icao) { row in
                         HStack(spacing: 5) {
                             // A filled dot for one the map is holding, hollow for one that
                             // is only on the disk.
@@ -53,40 +56,51 @@ struct AirportLayoutsView: View {
                                 .font(.system(size: 6))
                                 .foregroundStyle(row.loaded ? AnyShapeStyle(Color.ngAccentText)
                                                             : AnyShapeStyle(.tertiary))
+                                .accessibilityLabel(row.loaded ? "Held by the map" : "On disk")
                             Text(row.icao).monospaced()
                         }
                         .ngTypeface()
                         .help(row.loaded ? "Held by the map" : "On disk")
                     }
-                    .width(78)
-                    TableColumn("Airport") { row in
+                    .width(min: 60, ideal: 78)
+                    TableColumn("Airport", value: \.name,
+                                comparator: String.StandardComparator.localizedStandard) { row in
                         Text(row.name.isEmpty ? "—" : row.name)
                             .ngTypeface()
                             .foregroundStyle(row.name.isEmpty ? .tertiary : .primary)
                     }
                     .width(min: 160)
-                    TableColumn("Taxiways") { row in figure(row.taxiways) }.width(68)
-                    TableColumn("Runways") { row in figure(row.runways) }.width(62)
-                    TableColumn("Stands") { row in figure(row.stands) }.width(56)
-                    TableColumn("Holds") { row in figure(row.holds) }.width(52)
-                    TableColumn("Pavement") { row in sparse(row.outlines) }.width(70)
-                    TableColumn("Paint") { row in sparse(row.markings) }.width(56)
-                    TableColumn("Size") { row in
+                    // A little wider than the figures need, for the arrow the header shows
+                    // while the list is sorted by that column.
+                    TableColumn("Taxiways", value: \.taxiways) { row in figure(row.taxiways) }
+                        .width(min: 56, ideal: 76)
+                    TableColumn("Runways", value: \.runways) { row in figure(row.runways) }
+                        .width(min: 52, ideal: 70)
+                    TableColumn("Stands", value: \.stands) { row in figure(row.stands) }
+                        .width(min: 46, ideal: 62)
+                    TableColumn("Holds", value: \.holds) { row in figure(row.holds) }
+                        .width(min: 42, ideal: 58)
+                    TableColumn("Pavement", value: \.outlines) { row in sparse(row.outlines) }
+                        .width(min: 58, ideal: 78)
+                    TableColumn("Paint", value: \.markings) { row in sparse(row.markings) }
+                        .width(min: 44, ideal: 60)
+                    TableColumn("Size", value: \.bytes) { row in
                         Text(Self.bytes(row.bytes))
                             .ngTypeface()
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
-                    .width(66)
-                    TableColumn("Fetched") { row in
+                    .width(min: 54, ideal: 70)
+                    TableColumn("Fetched", value: \.fetched) { row in
                         Text(row.fetched, format: .dateTime.year().month(.abbreviated).day())
                             .ngTypeface()
                             .foregroundStyle(.secondary)
                     }
-                    .width(88)
+                    .width(min: 74, ideal: 96)
                 }
                 .tableStyle(.inset)
+                .alternatingRowBackgrounds()
             }
         }
         .background(Color.ngWindow)
@@ -113,18 +127,21 @@ struct AirportLayoutsView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 12)
-            TextField("Filter", text: $filter)
-                .textFieldStyle(.roundedBorder)
+            MacSearchField(text: $filter, placeholder: "ICAO or Name")
                 .frame(width: 150)
-            Button("Reveal") {
+            Button("Reveal in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([XPlaneGateway.directory])
             }
             .help("Show the cache folder in the Finder")
             Button("Reread", action: read)
             if let bulk = ground.bulk, bulk.isRunning {
-                Button("Stop Fetching (\(bulk.done) of \(bulk.total))") {
-                    ground.stopFetchingLayouts()
-                }
+                ProgressView(value: Double(bulk.done), total: Double(bulk.total))
+                    .frame(width: 90)
+                Text("\(bulk.done) of \(bulk.total)")
+                    .font(.ngSmall)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                Button("Stop") { ground.stopFetchingLayouts() }
             } else {
                 Button("Fetch Your Airports") { ground.fetchLayouts(for: yourAirports) }
                     .disabled(yourAirports.isEmpty)

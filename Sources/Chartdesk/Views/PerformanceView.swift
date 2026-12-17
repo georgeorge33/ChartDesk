@@ -90,6 +90,7 @@ struct PerformanceView: View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
                 .font(.ng(.headline))
+                .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 7) {
                 content()
             }
@@ -109,6 +110,8 @@ struct PerformanceView: View {
                 .multilineTextAlignment(.trailing)
         }
         .font(.ng(.callout))
+        // Read as one line, the name and then its figure, rather than as two loose words.
+        .accessibilityElement(children: .combine)
     }
 
     private func meter(_ label: String, value: Double, of total: Double, text: String) -> some View {
@@ -126,5 +129,9 @@ struct PerformanceView: View {
             }
             .frame(height: 6)
         }
+        // The bar says nothing the figure does not, so the meter is its name and its figure.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(text)
     }
 }

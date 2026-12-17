@@ -27,7 +27,7 @@ struct AnnotationPalette: View {
 
             separator
 
-            Picker("", selection: $annotations.width) {
+            Picker("Stroke Weight", selection: $annotations.width) {
                 ForEach(AnnotationWidth.allCases) { width in
                     Text(width.displayName).tag(width)
                 }
@@ -39,13 +39,16 @@ struct AnnotationPalette: View {
 
             separator
 
-            iconButton("arrow.uturn.backward", help: "Undo (⌘Z)", enabled: annotations.canUndo(chartID)) {
+            iconButton("Undo", systemImage: "arrow.uturn.backward", help: "Undo (⌘Z)",
+                       enabled: annotations.canUndo(chartID)) {
                 annotations.undo(chartID)
             }
-            iconButton("arrow.uturn.forward", help: "Redo (⇧⌘Z)", enabled: annotations.canRedo(chartID)) {
+            iconButton("Redo", systemImage: "arrow.uturn.forward", help: "Redo (⇧⌘Z)",
+                       enabled: annotations.canRedo(chartID)) {
                 annotations.redo(chartID)
             }
-            iconButton("trash", help: "Remove every mark on this chart", enabled: annotations.hasMarks(for: chartID)) {
+            iconButton("Clear Marks", systemImage: "trash", help: "Remove every mark on this chart",
+                       enabled: annotations.hasMarks(for: chartID)) {
                 annotations.clear(chartID)
             }
 
@@ -84,7 +87,10 @@ struct AnnotationPalette: View {
             Image(systemName: tool.symbolName)
                 .font(.system(size: 13, weight: .medium))
                 .frame(width: 26, height: 24)
-                .foregroundStyle(selected ? Color.white : Color.ngAccentText)
+                // The whole square takes the click, not only the strokes of the glyph: a
+                // plain button is otherwise only as big as what it draws.
+                .contentShape(Rectangle())
+                .foregroundStyle(selected ? Color.ngOnAccent : Color.ngAccentText)
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .fill(selected ? Color.ngAccent : Color.clear)
@@ -92,6 +98,8 @@ struct AnnotationPalette: View {
         }
         .buttonStyle(.plain)
         .help(tool.displayName)
+        .accessibilityLabel(tool.displayName)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func colorButton(_ swatch: AnnotationColor) -> some View {
@@ -102,17 +110,24 @@ struct AnnotationPalette: View {
             Circle()
                 .fill(Color(nsColor: swatch.nsColor))
                 .frame(width: 16, height: 16)
-                .overlay(
-                    Circle().strokeBorder(Color.white.opacity(selected ? 0.95 : 0.25),
-                                          lineWidth: selected ? 2 : 1)
-                )
-                .padding(2)
+                // A faint edge, so that the Black swatch can be found on the navy.
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
+                .padding(3)
+                // The chosen colour: a ring outside the swatch with a gap inside it, which
+                // shows on the White swatch as plainly as on the rest. A ring drawn on the
+                // swatch itself was white on white there.
+                .overlay(Circle().strokeBorder(selected ? Color.ngAccentText : Color.clear,
+                                               lineWidth: 2))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .help(swatch.displayName)
+        .accessibilityLabel(swatch.displayName)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private func iconButton(_ symbol: String,
+    private func iconButton(_ label: String,
+                            systemImage symbol: String,
                             help: String,
                             enabled: Bool,
                             action: @escaping () -> Void) -> some View {
@@ -120,10 +135,12 @@ struct AnnotationPalette: View {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .medium))
                 .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
                 .foregroundStyle(enabled ? Color.ngAccentText : Color.secondary)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
         .help(help)
+        .accessibilityLabel(label)
     }
 }

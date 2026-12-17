@@ -1,31 +1,37 @@
+import AppKit
 import SwiftUI
 
 struct SettingsView: View {
 
-    @State private var tab = SettingsView.firstTab
+    /// The tab last looked at, so that Settings opens where it was left.
+    @AppStorage("settingsTab") private var tab = "general"
 
     var body: some View {
         TabView(selection: $tab) {
+            // Each tab its own height, which the window takes on as the tab changes: General
+            // has the most in it and scrolls, the other two fit what they hold.
             GeneralSettingsView()
+                .frame(width: 540, height: 620)
                 .tabItem { Label("General", systemImage: "gearshape") }
                 .tag("general")
             ViewingSettingsView()
+                .frame(width: 540, height: 400)
                 .tabItem { Label("Viewing", systemImage: "eye") }
                 .tag("viewing")
             MarkupSettingsView()
+                .frame(width: 540, height: 500)
                 .tabItem { Label("Markup", systemImage: "pencil.tip.crop.circle") }
                 .tag("markup")
         }
-        .frame(width: 540, height: 400)
-    }
-
-    /// General — or in a debug build the tab `CHARTDESK_SETTINGS_TAB` names, so that a test
-    /// copy's Settings can be looked at on any tab without a click.
-    private static var firstTab: String {
-        #if DEBUG
-        if let tab = ProcessInfo.processInfo.environment["CHARTDESK_SETTINGS_TAB"] { return tab }
-        #endif
-        return "general"
+        .onAppear {
+            // In a debug build, the tab `CHARTDESK_SETTINGS_TAB` names, so that a test copy's
+            // Settings can be looked at on any tab without a click.
+            #if DEBUG
+            if let named = ProcessInfo.processInfo.environment["CHARTDESK_SETTINGS_TAB"] {
+                tab = named
+            }
+            #endif
+        }
     }
 }
 
@@ -40,36 +46,26 @@ private struct GeneralSettingsView: View {
 
     /// The whole folder's size, as Finder would put it: nil while it is being counted.
     @State private var folderSize: String?
+    @State private var confirmingResetCategories = false
+    @State private var confirmingClearPins = false
 
     var body: some View {
         Form {
             Section("Chart Library") {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(library.hasLibrary ? library.folderPath : "No folder chosen yet")
                             .font(.ng(.callout))
                             .lineLimit(2)
                             .truncationMode(.middle)
                             .foregroundStyle(library.hasLibrary ? Color.primary : Color.secondary)
+                            .help(library.folderPath)
+                            .textSelection(.enabled)
                         Text("\(library.chartCount) charts · \(library.airports.count) airports")
                             .font(.ngSmall)
                             .foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
-                    if library.hasLibrary {
-                        Group {
-                            if let folderSize {
-                                Text(folderSize)
-                                    .font(.ng(.callout))
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
-                            } else {
-                                ProgressView()
-                                    .controlSize(.small)
-                            }
-                        }
-                        .help("Everything in the folder, as Finder counts it")
-                    }
                 }
                 // Counted when Settings opens and again after every rescan, off the main
                 // thread: a big library is tens of thousands of files.
@@ -82,20 +78,33 @@ private struct GeneralSettingsView: View {
                     folderSize = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
                 }
 
+                if library.hasLibrary {
+                    LabeledContent("Size on Disk") {
+                        if let size = folderSize {
+                            Text(size)
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        } else {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                    }
+                    .help("Everything in the folder, as Finder counts it")
+                }
+
                 HStack {
                     Button("Choose Folder…") { library.chooseFolder() }
-                    Button("Rescan") { library.rescan() }
-                        .disabled(!library.hasLibrary)
                     Spacer()
                     if library.isScanning {
                         ProgressView()
-                            .progressViewStyle(.circular)
                             .controlSize(.small)
                     }
+                    Button("Rescan") { library.rescan() }
+                        .disabled(!library.hasLibrary || library.isScanning)
                 }
             }
 
-            Section("Navigation Data") {
+            Section {
                 HStack(spacing: 8) {
                     if let cycle = navdata.installed {
                         VStack(alignment: .leading, spacing: 1) {
@@ -104,7 +113,7 @@ private struct GeneralSettingsView: View {
                             Text(cycle.span
                                  + (navdata.isCurrent ? " · current" : " · out of date"))
                                 .font(.ngSmall)
-                                .foregroundStyle(navdata.isCurrent ? .secondary : Color.orange)
+                                .foregroundStyle(navdata.isCurrent ? .secondary : Color.ngCaution)
                         }
                     } else {
                         Text("Not installed")
@@ -115,76 +124,79 @@ private struct GeneralSettingsView: View {
                     Spacer(minLength: 8)
 
                     if navdata.isWorking {
-                        ProgressView().progressViewStyle(.circular).controlSize(.small)
-                    } else {
-                        Button(navdata.installed == nil ? "Download" : "Check Now") {
-                            navdata.update()
-                        }
+                        ProgressView()
+                            .controlSize(.small)
                     }
+                    Button(navdata.installed == nil ? "Download" : "Check Now") {
+                        navdata.update()
+                    }
+                    .disabled(navdata.isWorking)
                 }
-
-                Toggle("Fetch the current cycle on launch", isOn: $navdata.updateOnLaunch)
 
                 if let status = navdata.status {
                     Text(status)
                         .font(.ngSmall)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
                 }
 
-                Text("SID and STAR altitude restrictions, from the FAA's Coded Instrument "
-                     + "Flight Procedures — public domain, reissued every 28 days, and United "
-                     + "States only. A restriction shows on the route in magenta with a bar "
-                     + "under a floor, over a ceiling, or both for a single altitude. The "
-                     + "cycle before is deleted when a new one lands.")
+                Toggle("Fetch the current cycle on launch", isOn: $navdata.updateOnLaunch)
+            } header: {
+                Text("Navigation Data")
+            } footer: {
+                Text("Altitude restrictions for US SIDs and STARs, from the FAA's CIFP, "
+                     + "reissued every 28 days.")
                     .font(.ngSmall)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Section("Startup") {
                 Toggle("Reopen the last chart on launch", isOn: $browser.restoreLastChart)
-                Toggle("Install updates on launch", isOn: $updater.checkOnLaunch)
-                Toggle("File charts waiting in Downloads", isOn: $importer.importOnLaunch)
-                Text("Charts saved as KMKE/AGC.png, or KMKE AGC.png, are moved into the "
-                     + "matching airport folder. One you already have is replaced by the new "
-                     + "download, and the old one goes to the Trash.")
-                    .font(.ngSmall)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("A newer release is fetched and installed when the app opens, and it "
-                     + "reopens on the new version. Turn this off and Check for Updates in "
-                     + "the Chartdesk menu still asks first. Updating uses the GitHub CLI, "
-                     + "because the repository is private.")
-                    .font(.ngSmall)
-                    .foregroundStyle(.secondary)
+                Toggle(isOn: $updater.checkOnLaunch) {
+                    Text("Install updates on launch")
+                    Text("Installs a newer release when Chartdesk opens, then reopens on it. "
+                         + "Uses the GitHub CLI.")
+                        .font(.ngSmall)
+                }
+                Toggle(isOn: $importer.importOnLaunch) {
+                    Text("File charts waiting in Downloads")
+                    Text("Charts saved as KMKE/AGC.png or KMKE AGC.png move into the matching "
+                         + "airport folder. One you already have is replaced, and the old copy "
+                         + "goes to the Trash.")
+                        .font(.ngSmall)
+                }
             }
 
             Section("SimBrief") {
-                TextField("Username or pilot ID", text: $flight.account)
-                    .textFieldStyle(.roundedBorder)
+                TextField("Username", text: $flight.account, prompt: Text("Username or pilot ID"))
+                    .autocorrectionDisabled()
+                    .onSubmit { if flight.hasAccount { flight.refresh() } }
                 HStack {
                     Toggle("Load the latest flight on launch", isOn: $flight.fetchOnLaunch)
                     Spacer()
                     if flight.isFetching {
-                        ProgressView().progressViewStyle(.circular).controlSize(.small)
-                    } else {
-                        Button("Load Now") { flight.refresh() }
-                            .disabled(!flight.hasAccount)
+                        ProgressView()
+                            .controlSize(.small)
                     }
+                    Button("Load Now") { flight.refresh() }
+                        .disabled(!flight.hasAccount || flight.isFetching)
                 }
                 if let problem = flight.problem {
                     Text(problem)
                         .font(.ngSmall)
-                        .foregroundStyle(Color.orange)
+                        .foregroundStyle(Color.ngCaution)
                         .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
                 } else if let plan = flight.plan {
                     HStack {
                         Text("\(plan.title) · \(plan.airfields.count) airports")
                             .font(.ngSmall)
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Button("Clear") { flight.clear() }
+                        Button("Clear Flight") { flight.clear() }
                     }
                 } else {
                     Text("Your flight's airports appear at the top of the sidebar. Nothing is written to your chart folder.")
@@ -212,15 +224,48 @@ private struct GeneralSettingsView: View {
                         .foregroundStyle(.secondary)
                     Spacer()
                 }
+                // Neither can be taken back from here, so each says what it is about to
+                // throw away before it does.
                 HStack {
-                    Button("Reset Categories") { library.clearCategoryOverrides() }
+                    Button("Reset Categories…") { confirmingResetCategories = true }
                         .disabled(library.categoryOverrides.isEmpty)
-                    Button("Clear Pins") { library.clearPins() }
+                        .confirmationDialog("Reset all categories?",
+                                            isPresented: $confirmingResetCategories,
+                                            titleVisibility: .visible) {
+                            Button("Reset Categories", role: .destructive) {
+                                library.clearCategoryOverrides()
+                            }
+                            Button("Cancel", role: .cancel) { }
+                        } message: {
+                            Text(resetCategoriesMessage)
+                        }
+                    Button("Clear Pins…") { confirmingClearPins = true }
                         .disabled(library.pinnedIDs.isEmpty)
+                        .confirmationDialog("Clear all pins?",
+                                            isPresented: $confirmingClearPins,
+                                            titleVisibility: .visible) {
+                            Button("Clear Pins", role: .destructive) { library.clearPins() }
+                            Button("Cancel", role: .cancel) { }
+                        } message: {
+                            Text(clearPinsMessage)
+                        }
                 }
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var resetCategoriesMessage: String {
+        let count = library.categoryOverrides.count
+        let moved = count == 1
+            ? "1 chart moved by hand will go back to the category Chartdesk put it in."
+            : "\(count) charts moved by hand will go back to the categories Chartdesk put them in."
+        return moved + " This can't be undone."
+    }
+
+    private var clearPinsMessage: String {
+        let count = library.pinnedIDs.count
+        return "\(count) \(count == 1 ? "chart" : "charts") will be unpinned. This can't be undone."
     }
 }
 
@@ -233,10 +278,6 @@ private struct ViewingSettingsView: View {
         Form {
             Section("Opening a Chart") {
                 Toggle("Zoom to fit the window", isOn: $browser.zoomToFitOnOpen)
-                Text("When this is off, charts open at full size with the top of the plate in view.")
-                    .font(.ngSmall)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Section("Canvas") {
@@ -251,21 +292,20 @@ private struct ViewingSettingsView: View {
             }
 
             Section("Typeface") {
-                Toggle("Use B612 Mono", isOn: $typeface.usesB612Mono)
-                    .disabled(!Typeface.isInstalled)
+                Toggle(isOn: $typeface.usesB612Mono) {
+                    Text("Use B612 Mono")
+                    Text(Typeface.isInstalled
+                         ? "Airbus's cockpit typeface, in its monospaced cut, so a briefing or "
+                           + "a METAR keeps its columns. Menus and window titles stay in the "
+                           + "system font."
+                         : "B612 Mono is missing from this copy of Chartdesk.")
+                        .font(.ngSmall)
+                }
+                .disabled(!Typeface.isInstalled)
                 // In B612 Mono whichever is on, so it can be seen before it is chosen.
                 Text("KBOS  ILS RWY 22L  110.30  FL370  M0.78")
                     .font(.custom(Typeface.regular, fixedSize: 13 * Typeface.scale))
                     .foregroundStyle(Color.ngAccentText)
-                Text(Typeface.isInstalled
-                     ? "The typeface Airbus drew for its cockpit displays, in its monospaced "
-                       + "cut, so a briefing or a METAR keeps its columns. The map's labels "
-                       + "and the briefing follow it too; menus and window titles stay in the "
-                       + "system font."
-                     : "B612 Mono is missing from this copy of Chartdesk.")
-                    .font(.ngSmall)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .formStyle(.grouped)
@@ -275,6 +315,7 @@ private struct ViewingSettingsView: View {
 private struct MarkupSettingsView: View {
 
     @EnvironmentObject private var annotations: AnnotationStore
+    @State private var confirmingClearAll = false
 
     var body: some View {
         Form {
@@ -294,18 +335,18 @@ private struct MarkupSettingsView: View {
                         Text(width.displayName).tag(width)
                     }
                 }
-                Text("Weights are set as a share of the chart's width, so the same choice looks equally thick on a small plate and a large one.")
+                Text("A weight is a share of the chart's width, so it looks the same on any plate.")
                     .font(.ngSmall)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Section("Showing Marks") {
-                Toggle("Draw marks over charts", isOn: $annotations.showMarks)
-                Text("Turning this off hides every mark and leaves them out of copies, exports and printouts. Nothing is deleted.")
-                    .font(.ngSmall)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Toggle(isOn: $annotations.showMarks) {
+                    Text("Draw marks over charts")
+                    Text("Also in copies, exports and printouts. Turning this off deletes nothing.")
+                        .font(.ngSmall)
+                }
             }
 
             Section("Stored Marks") {
@@ -314,13 +355,24 @@ private struct MarkupSettingsView: View {
                         .font(.ng(.callout))
                         .foregroundStyle(.secondary)
                     Spacer()
+                    Button("Reveal in Finder", action: revealMarksFile)
+                        .help("Show annotations.json, where your marks are kept, in Finder")
                 }
                 HStack {
-                    Button("Clear All Marks") { annotations.clearAll() }
+                    // Every chart's marks at once, and nothing in Settings to bring them back.
+                    Button("Clear All Marks…") { confirmingClearAll = true }
                         .disabled(annotations.totalCount == 0)
+                        .confirmationDialog("Clear all marks?",
+                                            isPresented: $confirmingClearAll,
+                                            titleVisibility: .visible) {
+                            Button("Clear All Marks", role: .destructive) { annotations.clearAll() }
+                            Button("Cancel", role: .cancel) { }
+                        } message: {
+                            Text("\(counted) will be deleted. This can't be undone.")
+                        }
                     Spacer()
                 }
-                Text("Marks live in ~/Library/Application Support/Chartdesk/annotations.json. Your chart files are never written to.")
+                Text("Your chart files are never written to.")
                     .font(.ngSmall)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -330,9 +382,24 @@ private struct MarkupSettingsView: View {
     }
 
     private var summary: String {
+        annotations.totalCount > 0 ? counted : "No marks yet"
+    }
+
+    /// How many marks there are and on how many charts: "42 marks on 7 charts".
+    private var counted: String {
         let total = annotations.totalCount
-        guard total > 0 else { return "No marks yet" }
         let charts = annotations.chartCount
         return "\(total) \(total == 1 ? "mark" : "marks") on \(charts) \(charts == 1 ? "chart" : "charts")"
+    }
+
+    /// The file every mark is kept in, where `AnnotationFileStore` writes it — or, before the
+    /// first mark has been saved, the folder it is going to be written to.
+    private func revealMarksFile() {
+        guard let folder = FileManager.default.urls(for: .applicationSupportDirectory,
+                                                    in: .userDomainMask).first?
+            .appendingPathComponent("Chartdesk", isDirectory: true) else { return }
+        let file = folder.appendingPathComponent("annotations.json")
+        let shown = FileManager.default.fileExists(atPath: file.path) ? file : folder
+        NSWorkspace.shared.activateFileViewerSelecting([shown])
     }
 }

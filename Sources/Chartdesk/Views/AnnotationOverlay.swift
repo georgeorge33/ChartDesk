@@ -152,7 +152,12 @@ final class AnnotationOverlayView: NSView, NSTextFieldDelegate {
                                               height: fontSize * 1.9))
         field.font = NSFont.systemFont(ofSize: fontSize, weight: .semibold)
         field.textColor = color.nsColor
-        field.backgroundColor = NSColor.black.withAlphaComponent(0.55)
+        // Nearly opaque, so the plate underneath cannot wash it out: at 0.55 a white plate
+        // turned it grey, and red on that grey was 1.1:1. Black ink gets a white ground, and
+        // the light appearance with it, so the placeholder and the caret show on it too.
+        let onWhite = color == .black
+        field.backgroundColor = (onWhite ? NSColor.white : NSColor.black).withAlphaComponent(0.9)
+        field.appearance = NSAppearance(named: onWhite ? .aqua : .darkAqua)
         field.drawsBackground = true
         field.isBordered = false
         field.focusRingType = .none
