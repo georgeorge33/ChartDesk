@@ -27,24 +27,20 @@ struct WindowTitle: ViewModifier {
         library.chart(id: browser.selectedChartID)
     }
 
+    // Compared with == rather than switched on: the selection is optional, and a `case .map`
+    // has Optional's own `map` to be confused with.
     private var title: String {
-        switch browser.sidebarSelection {
-        case .map:
-            return "Route Map"
-        case .briefing:
-            return "Briefing"
-        default:
-            return chart?.title ?? ""
-        }
+        if browser.sidebarSelection == .map { return "Route Map" }
+        if browser.sidebarSelection == .briefing { return "Briefing" }
+        return chart?.title ?? ""
     }
 
     private var subtitle: String {
-        switch browser.sidebarSelection {
-        case .map, .briefing:
+        if browser.sidebarSelection == .map || browser.sidebarSelection == .briefing {
             return flightSubtitle
-        default:
-            return chart.map(chartSubtitle) ?? ""
         }
+        guard let open = self.chart else { return "" }
+        return chartSubtitle(open)
     }
 
     /// The flight's number, "BAW117". Not the city pair, which heads the column just below, so

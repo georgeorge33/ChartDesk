@@ -18,6 +18,68 @@
   blast pad has them down its sides, as the runway does, where it used to be outlined all
   round.
 
+The rest of this release brings the app into line with Apple's Human Interface Guidelines.
+
+- **The window says what is open.** Its title is the chart's name, with the airport, the kind
+  of chart, the runway, any turn and how many marks it has beneath it. On the route map and the
+  briefing it is Route Map or Briefing over the flight's number. With no chart open it is left
+  empty, rather than repeat the airport the list heads just below it. It used to say Chartdesk
+  whatever was open, and so did the Window menu and Mission Control. The route map's and the
+  briefing's columns are headed with the city pair, now that the window says which page it is.
+- **The open chart's row is in your Mac's accent colour**, the one chosen in System Settings ›
+  Appearance, rather than always green, and its text is in the system's colour for text on an
+  accent. The briefing marks the section you are reading the same way, with a filled row under
+  a **Sections** heading.
+- **Settings asks before it throws anything away.** Reset Categories…, Clear Pins… and Clear
+  All Marks… each say how many charts or marks will go, and wait for you to confirm. Settings
+  opens on the pane you left it on, and each pane is its own height. Every switch has its
+  explanation directly beneath it. A spinner sits beside Rescan, Check Now and Load Now while
+  they work. The chart folder's **Size on Disk** has its own row, the marks file has a **Reveal
+  in Finder** button where its path was, and Return in the SimBrief field loads the flight.
+- **The markup palette is easier to hit and to read.** Every tool, colour and weight is a
+  full-size target, a ring marks the colour in hand, and with Reduce Motion on the palette
+  fades in rather than rising from the bottom edge. A text note is typed on a dark field, or
+  on a light one for black ink, so the letters always show.
+- **The route map credits Apple the way MapKit does**: its own logo and Legal link in the
+  bottom-left corner, in place of a line in the credits card and a link in Layers. Fit and the
+  zoom buttons now show up against the map. View › Zoom In, Zoom Out and Zoom to Fit (⌘+ ⌘-
+  ⌘0) work on the map as they do on a chart. The card showing an airport's layout loading has
+  a Stop button while a batch of airports is being fetched.
+- **VoiceOver can find its way round.** Icon-only buttons have names; selected rows, tabs,
+  tools and map layers say they are selected; headings are headings. A chart's row reads as one
+  item with Pin or Unpin as an action, an altitude reads as words — "at or above 5000", not a
+  number with a line under it — and the Runways tab's wind and runway figures are spoken.
+- **Easier to read, with or without colour.** Small grey text that fell short of Apple's
+  contrast minimum is a step brighter throughout. With Differentiate Without Colour on, the
+  weather's cautions are underlined as well as orange, and with Increase Contrast on, the lines
+  between rows and panes are brighter. Caution orange is now the system's own.
+- **Small buttons are bigger targets.** The sidebar's clear, reload, file and rescan buttons,
+  the chart list's refresh button and pin star, and the palette's controls are each at least
+  20 points square, the smallest a control on a Mac should be.
+- **An empty list says why.** No results for a filter offers **Clear Filter**; no pinned charts
+  says how to pin one; a tab with nothing in it says the airport has none in your library.
+- **Move to Category ticks the category a chart is in**, in the right-click menu and the
+  chart's More menu, and it is in the Chart menu now too.
+- **Window › Debug › Airport Layouts** sorts by any column, has a search field, counts "12 of
+  40" with a Stop button while it fetches, and can reveal the layouts folder in Finder.
+- **The weather's airport field** beeps at a code it doesn't know and keeps what you typed, so
+  you can put it right. Emptying it goes back to the airport the list is showing.
+- **The menus are laid out as a Mac app's are.** View has Show Sidebar, Show Toolbar and
+  Customize Toolbar…, with Pinned Charts, Briefing and Route Map beneath them. Check for
+  Updates… sits under Settings in the Chartdesk menu. Undo and Redo are plain Undo and Redo, and
+  ⌘Z undoes typing while you are in a text field before it undoes a mark. The Markup menu ticks
+  the tool in hand, commands carry the same symbols as their toolbar buttons, and the chart's
+  commands are greyed out on the map and the briefing, where there is no chart to act on.
+  Debug's Performance and Airport Layouts lose their ellipses, as they ask nothing before they
+  open.
+- **The toolbar is in three groups** — marking up, the view, and the chart's More menu — with
+  Annotate a switch that shows the system's on state, and More a plain ellipsis.
+- **Smaller things.** The Downloads banner's buttons are **Not Now** and **File Now**. **No
+  Chart Selected** can be read on the Light Grey canvas. Check for Updates… puts a short
+  answer, such as "Chartdesk 1.3.0 is the newest version.", in the alert's title, where it
+  said Software Update. Without the GitHub CLI, updating no longer says the repository is
+  private: it says the CLI is needed, and how to install it.
+
 ## 1.3.0-rc.5
 
 - **Weather is always on.** The switch for it has gone from Settings, so the Weather and

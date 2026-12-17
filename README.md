@@ -92,7 +92,7 @@ be filed.
 ### Filing what you download
 
 When Chartdesk opens, a banner says what is waiting in Downloads and files it after ten
-seconds, or straight away with **File now**. **Not now** leaves it for that launch only. The
+seconds, or straight away with **File Now**. **Not Now** leaves it for that launch only. The
 tray button in the sidebar's footer and **File ▸ File Downloaded Charts…** do the same whenever
 you like.
 
@@ -116,7 +116,8 @@ Terminal instead: set `CHART_LIBRARY` to your library, and `--dry-run` says what
 double-click to toggle fit and 100%. Pinch works too. Zoom resets when you change chart.
 
 **↑ and ↓ step through the chart list**, opening each chart in turn and keeping it in view, and
-**⌘↑ ⌘↓** do the same from the Chart menu. The open chart's row is green from end to end.
+**⌘↑ ⌘↓** do the same from the Chart menu. The open chart's row is filled from end to end in
+your Mac's accent colour, and the window's title is the chart's name.
 
 **Pinned Charts** appears in the sidebar, above Briefing and Route Map, once you pin something
 with ⌘D. It lists them grouped by airport — your working set for a flight.
@@ -343,7 +344,8 @@ above the transition. With no flight loaded it still shows every airport you hol
 
 The map is Apple's own — **Map**, with roads, places and relief, or **Satellite** — so it pans
 and zooms the way the Maps app does: drag to pan, pinch or turn the wheel to zoom about the
-pointer, **Fit** to frame the flight. It needs the network every time, because Apple does not
+pointer, **Fit** to frame the flight, and ⌘+ ⌘- ⌘0 as on a chart. It needs the network every
+time, because Apple does not
 permit an app to keep a copy of what it draws.
 
 **The flight plan is magenta**, which is what a planned track is on every chart that draws one,
@@ -413,7 +415,8 @@ in one go. A field the Gateway has nothing for keeps just its runways, from the 
 first.
 
 **Window ▸ Debug ▸ Airport Layouts** lists every layout on this Mac — its runways, taxiways,
-stands and holding positions, how big it is and when it arrived — and can throw them all away.
+stands and holding positions, how big it is and when it arrived — sorted by whichever column
+you click and searchable, and can throw them all away.
 
 ---
 
@@ -429,10 +432,11 @@ font. B612 Mono comes inside the app, under the SIL Open Font License.
 
 ## Rearranging the toolbar
 
-Right-click the toolbar ▸ **Customize Toolbar…** and drag buttons on, off, or into a different
-order. Eighteen are available and eight start on the bar; rotate left, actual size, reveal in
-Finder, copy, export, print and the mark controls are all waiting in the sheet. The same menu
-switches between icon-only and icon-and-text.
+**View ▸ Customize Toolbar…**, or right-click the toolbar, and drag buttons on, off, or into a
+different order. Eighteen are available and eight start on the bar, in three groups: marking
+up, the view, and the chart's More menu. Rotate left, actual size, reveal in Finder, copy,
+export, print and the mark controls are all waiting in the sheet. Right-clicking the toolbar
+also switches between icon-only and icon-and-text.
 
 The window drags from anywhere in the toolbar that isn't a button.
 
@@ -452,7 +456,7 @@ The window drags from anywhere in the toolbar that isn't a button.
 | `⇧⌘C` `⌘E` `⌘P` | copy image, export PNG, print |
 | `⇧⌘A` | annotate |
 | `⌃1`–`⌃6` | pen, highlighter, arrow, box, text, eraser |
-| `⌘Z` `⇧⌘Z` | undo / redo a mark |
+| `⌘Z` `⇧⌘Z` | undo / redo typing in a field, or else a mark |
 | `⇧⌘B` | load SimBrief flight |
 | `⇧⌘M` | route map |
 | `⌥⌘P` `⌥⌘L` | Performance, Airport Layouts |
