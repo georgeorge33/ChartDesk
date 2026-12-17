@@ -4,10 +4,10 @@ import Foundation
 
 /// Checks GitHub for a newer release of Chartdesk and swaps this bundle for it.
 ///
-/// The repository is private, so release assets cannot be fetched anonymously and there is no
-/// token this app could reasonably carry. Every call therefore goes through the `gh` CLI, which
-/// already holds the user's credentials in the keyring — the same dependency `update.sh` has.
-/// When `gh` is missing or signed out the updater stays quiet instead of nagging.
+/// Every call goes through the `gh` CLI, the same dependency `update.sh` has. That began when
+/// the repository was private and release assets could not be fetched anonymously; it is
+/// public now, but `gh` still lists the releases, pre-releases included, and fetches the
+/// assets. When `gh` is missing or signed out the updater stays quiet instead of nagging.
 final class UpdateController: ObservableObject {
 
     struct ReleaseInfo: Equatable {
@@ -80,7 +80,7 @@ final class UpdateController: ObservableObject {
 
         guard let repo = repository, let gh = Self.ghPath else {
             if manual {
-                report("Updating needs the GitHub CLI, because the repository is private. Install it with: brew install gh")
+                report("Updating needs the GitHub CLI. Install it with: brew install gh")
             }
             return
         }

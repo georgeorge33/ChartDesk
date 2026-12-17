@@ -444,7 +444,7 @@ The window drags from anywhere in the toolbar that isn't a button.
 |---|---|
 | `⌘O` `⌘R` | choose folder, rescan |
 | `⌘F` `⌥⌘F` | search airports, filter charts |
-| `⌘1`–`⌘5` | APT, DEP, ARR, APP, REF |
+| `⌘1`–`⌘5` | ARR, APP, APT, DEP, REF, in the order of the tabs |
 | `↑` `↓`, `⌘↑` `⌘↓` | previous / next chart |
 | `⌘D` | pin or unpin |
 | `⌘+` `⌘-` `⌘0` `⌘9` | zoom in, out, fit, 100% |

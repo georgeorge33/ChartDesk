@@ -3,10 +3,11 @@ import Foundation
 
 /// Offers to file charts waiting in the download folder, and does it unless told not to.
 ///
-/// The offer stands for ten seconds. That is the shape you asked for and it is worth saying why
-/// it is defensible: importing adds files and never replaces them, so the worst an unattended
-/// countdown can do is move a chart into the library a moment before you would have clicked. It
-/// still shows what it is about to do, and "Not now" stops it for the rest of the launch.
+/// The offer stands for ten seconds. That is the shape you asked for, and what an unattended
+/// countdown can do is bounded: it moves charts into the library a moment before you would
+/// have clicked, and a chart you already have is replaced with the old copy going to the Trash
+/// rather than deleted, so nothing is lost that cannot be put back. It still shows what it is
+/// about to do, and "Not Now" stops it for the rest of the launch.
 @MainActor
 final class ImportController: ObservableObject {
 
