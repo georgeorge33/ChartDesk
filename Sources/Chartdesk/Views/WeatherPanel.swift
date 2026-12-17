@@ -15,6 +15,10 @@ struct WeatherPanel: View {
 
     @EnvironmentObject private var weather: WeatherStore
     @EnvironmentObject private var library: ChartLibrary
+    /// Differentiate Without Colour, in System Settings: the reports' cautions are underlined
+    /// as well as orange, since orange against the blue of the key values is all that tells
+    /// the two apart otherwise.
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     /// Which half of the panel to show. Both keep the same header — which airport, how old,
     /// and fetch again — because wind an hour stale is worth knowing about on either.
@@ -130,26 +134,36 @@ struct WeatherPanel: View {
             // no charts for is still one field away.
             TextField("ICAO", text: $query)
                 .textFieldStyle(.roundedBorder)
+                .controlSize(.small)
                 .font(.ngSmall)
                 .frame(width: 66)
                 .onSubmit(lookUp)
+                .help("Weather for another airport, by ICAO code")
 
             Spacer(minLength: 0)
 
             if let age = weather.age(for: code) {
-                Text(age).font(.ngSmall).foregroundStyle(.tertiary)
+                Text(age).font(.ngSmall).foregroundStyle(.secondary)
             }
 
+            // The spinner stands in the button's frame, the same size, so that nothing in the
+            // header moves when a fetch starts or ends.
             if weather.isFetching {
                 ProgressView().progressViewStyle(.circular).controlSize(.mini)
+                    .frame(minWidth: 20, minHeight: 20)
             } else {
+                // Grey like the sidebar's own refresh: the accent blue here is for the reports'
+                // titles, and this is a thing to press rather than a thing to read.
                 Button {
                     weather.refresh(code)
                 } label: {
-                    Image(systemName: "arrow.clockwise")
+                    Label("Refresh Weather", systemImage: "arrow.clockwise")
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: 20, minHeight: 20)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.ngAccentText)
+                .foregroundStyle(.secondary)
                 .help("Fetch the latest weather and ATIS")
             }
         }
@@ -158,9 +172,13 @@ struct WeatherPanel: View {
         .padding(.vertical, 7)
     }
 
+    /// Return in the ICAO field. Anything but four characters is a mistype: it beeps, as the
+    /// sidebar's search does, and stays in the field to be put right rather than vanishing. A
+    /// field emptied is nothing typed, and goes back to the airport the panel is showing.
     private func lookUp() {
         let wanted = query.trimmingCharacters(in: .whitespaces).uppercased()
-        guard wanted.count == 4 else { query = code ?? ""; return }
+        guard !wanted.isEmpty else { query = code ?? ""; return }
+        guard wanted.count == 4 else { NSSound.beep(); return }
         picked = nil
         weather.show(icao: wanted)
     }
@@ -171,11 +189,14 @@ struct WeatherPanel: View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 10) {
                 if let problem = weather.problem {
-                    Text(problem).font(.ngSmall).foregroundStyle(Color.orange)
+                    Text(problem)
+                        .font(.ngSmall)
+                        .foregroundStyle(Color.ngCaution)
+                        .textSelection(.enabled)
                 } else if resolved.report == nil {
                     Text(weather.isFetching ? "Fetching…" : "No weather loaded.")
                         .font(.ngSmall)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
 
                 if face == .runways {
@@ -201,15 +222,15 @@ struct WeatherPanel: View {
                     ForEach(report.realAtis) {
                         reportBlock($0.label, $0.text, mono: false, showsAge: true)
                     }
+                    // In the accent blue like every other report's title: green in this column
+                    // already means arrivals, and VFR.
                     ForEach(report.vatsimAtis) {
-                        reportBlock("VATSIM \($0.label)", $0.text,
-                                    accent: Color(nsColor: Theme.category(.arrival)),
-                                    mono: false, showsAge: true)
+                        reportBlock("VATSIM \($0.label)", $0.text, mono: false, showsAge: true)
                     }
                     ForEach(report.notes, id: \.self) { note in
                         Text(note)
                             .font(.ngSmall)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -228,10 +249,12 @@ struct WeatherPanel: View {
         // is worked out rather than typed, so the line that held both has gone.
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
+                // What is seen; VoiceOver hears the picker's own name instead.
                 Text("RWY")
                     .font(.ngSmall)
-                    .foregroundStyle(.tertiary)
-                Picker("", selection: runwayChoice(resolved)) {
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Picker("Runway", selection: runwayChoice(resolved)) {
                     if runwayChoice(resolved).wrappedValue == nil {
                         Text("—").tag(String?.none)
                     }
@@ -240,6 +263,7 @@ struct WeatherPanel: View {
                     }
                 }
                 .labelsHidden()
+                .controlSize(.small)
                 .font(.ngSmall)
                 .frame(width: 84)
                 Spacer(minLength: 0)
@@ -262,7 +286,7 @@ struct WeatherPanel: View {
                            ? "Wind is calm — nothing to resolve."
                            : "Wind is variable — no steady direction to resolve.")))
                     .font(.ngSmall)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 ForEach(resolved.winds) { entry in
@@ -274,7 +298,7 @@ struct WeatherPanel: View {
                 Text(variationNote(resolved.variation)
                      + " The star is the most headwind of these, not what ATC will give you.")
                     .font(.ngSmall)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -284,6 +308,10 @@ struct WeatherPanel: View {
         // Compare against the resolved selection, not `picked`, so the highlighted row is
         // always the runway the diagram is drawing.
         let chosen = selected == entry.runway
+        // "Runway 25L: 12 knots headwind, 5 knots crosswind from the right" rather than the
+        // row's "12 kt head 5 kt R", which read aloud is letters.
+        let spoken: String = "\(entry.spokenAlong), \(entry.spokenAcross)"
+            + (isBest ? ", most headwind" : "")
         return Button {
             picked = chosen ? nil : entry.runway
         } label: {
@@ -292,15 +320,17 @@ struct WeatherPanel: View {
                     .font(.ngSmallMono)
                     .frame(width: 30, alignment: .leading)
                 Text(entry.shortHeadwind)
-                    .foregroundStyle(entry.isTailwind ? Color.orange : Color.secondary)
+                    .foregroundStyle(entry.isTailwind ? Color.ngCaution : Color.secondary)
                     .frame(width: 62, alignment: .leading)
                 Text(entry.shortCrosswind)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 if isBest {
+                    // Said in words in the row's value instead.
                     Image(systemName: "star.fill")
                         .font(.ngSmall)
                         .foregroundStyle(Color.ngAccentText)
+                        .accessibilityHidden(true)
                 }
             }
             .font(.ngSmall)
@@ -311,6 +341,9 @@ struct WeatherPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Runway \(entry.runway)")
+        .accessibilityValue(spoken)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
         .help(entry.gustCrosswind.map { "\(entry.crosswindLabel), gusting to \(Int($0.rounded())) kt across" }
               ?? entry.crosswindLabel)
     }
@@ -337,10 +370,11 @@ struct WeatherPanel: View {
                 Text(title)
                     .font(.ngSmallBold)
                     .foregroundStyle(accent)
+                    .accessibilityAddTraits(.isHeader)
                 if let category { CategoryBadge(category: category) }
                 if showsAge { AtisAge(text: text) }
             }
-            Text(WeatherPanel.marked(text))
+            Text(WeatherPanel.marked(text, differentiateWithoutColor: differentiateWithoutColor))
                 .font(mono ? .ngSmallMono : .ngSmall)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -355,7 +389,10 @@ struct WeatherPanel: View {
     /// A report with its key values coloured, built by appending runs so the index arithmetic
     /// stays in one place. Every run is given a colour explicitly, including the plain ones: a
     /// `foregroundStyle` on the `Text` would otherwise decide which of the two wins.
-    static func marked(_ text: String) -> AttributedString {
+    ///
+    /// `differentiateWithoutColor` underlines the cautions too, for anyone who has asked not to
+    /// be told things by colour alone. The colours stay as they are.
+    static func marked(_ text: String, differentiateWithoutColor: Bool) -> AttributedString {
         var result = AttributedString()
         var cursor = text.startIndex
 
@@ -370,7 +407,10 @@ struct WeatherPanel: View {
                 plain(text[cursor..<span.range.lowerBound])
             }
             var run = AttributedString(text[span.range])
-            run.foregroundColor = span.kind == .key ? Color.ngAccentText : Color.orange
+            run.foregroundColor = span.kind == .key ? Color.ngAccentText : Color.ngCaution
+            if differentiateWithoutColor && span.kind == .caution {
+                run.underlineStyle = Text.LineStyle.single
+            }
             result += run
             cursor = span.range.upperBound
         }
@@ -469,10 +509,9 @@ private struct AtisAge: View {
                 Text("+\(minutes) min\(minutes == 1 ? "" : "s")")
                     .font(.ngSmall)
                     .monospacedDigit()
-                    .foregroundStyle(minutes > 60 ? Color.orange : Color.secondary)
+                    .foregroundStyle(minutes > 60 ? Color.ngCaution : Color.secondary)
                     .help(minutes > 60
-                          ? "Issued \(minutes) minutes ago. An ATIS is reissued at least hourly, "
-                            + "so there is probably a newer letter."
+                          ? "Issued \(minutes) minutes ago; a newer letter is likely"
                           : "Issued \(minutes) minutes ago")
             }
         }
@@ -527,7 +566,7 @@ private struct RunwayWindDiagram: View {
             context.stroke(bars, with: .color(.white.opacity(0.4)), lineWidth: 2)
 
             context.draw(Text(selected.runway)
-                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .font(.ng(size: 11, weight: .bold, design: .rounded))
                 .foregroundStyle(Color.ngAccentText),
                          at: CGPoint(x: strip.midX, y: strip.maxY - 27))
 
@@ -569,7 +608,7 @@ private struct RunwayWindDiagram: View {
             // so it points down the page; a tailwind points up it.
             if abs(along) >= 1 {
                 let tip = CGPoint(x: origin.x, y: origin.y + along)
-                let colour = selected.isTailwind ? Color.orange : Color.ngAccentText
+                let colour = selected.isTailwind ? Color.ngCaution : Color.ngAccentText
                 arrow(to: tip, from: origin, colour: colour)
                 // Beyond the arrowhead rather than beside the shaft. A strong crosswind pushes
                 // the corner of the pair out to the edge, and a label set beside the shaft
@@ -600,21 +639,53 @@ private struct RunwayWindDiagram: View {
                 if let gust = selected.gustCrosswind, gust >= selected.crosswind + 1 {
                     context.draw(Text("gust \(Int(gust.rounded()))")
                         .font(.ngSmall)
-                        .foregroundStyle(Color.orange),
+                        .foregroundStyle(Color.ngCaution),
                                  at: CGPoint(x: (origin.x + tip.x) / 2,
                                              y: origin.y + (below ? 22 : -22)),
                                  anchor: below ? .top : .bottom)
                 }
             }
         }
+        // A picture VoiceOver cannot look at, so it is told what the arrows say.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Wind on runway \(selected.runway)")
+        .accessibilityValue(spokenWind)
+    }
+
+    /// The arrows' figures in words: "12 knots headwind, 5 knots crosswind from the right,
+    /// gusting 9". The gust on the same terms as the picture draws it, a knot over the steady
+    /// crosswind or more.
+    private var spokenWind: String {
+        var parts = [selected.spokenAlong, selected.spokenAcross]
+        if let gust = selected.gustCrosswind, gust >= selected.crosswind + 1 {
+            parts.append("gusting \(Int(gust.rounded()))")
+        }
+        return parts.joined(separator: ", ")
     }
 }
 
-// MARK: - The resize grip
+// MARK: - Said aloud
 
-/// The drag strip along the top of the panel.
-///
-/// AppKit rather than a SwiftUI `DragGesture` because the window is movable by its background:
-/// `mouseDownCanMoveWindow` is the only way to say that a drag here resizes the panel rather
-/// than dragging the window, and a cursor rect is the only way to get the resize cursor without
-/// pushing and popping one on every hover.
+/// A runway's wind in words, for VoiceOver, which reads the screen's "kt" as two letters.
+/// Rounded as the figures on the screen are, so what is heard is what is drawn.
+private extension RunwayWind {
+
+    /// "12 knots headwind", "3 knots tailwind", or "no headwind".
+    var spokenAlong: String {
+        let knots = Int(abs(headwind).rounded())
+        guard knots > 0 else { return "no headwind" }
+        return "\(Self.spoken(knots: knots)) \(isTailwind ? "tailwind" : "headwind")"
+    }
+
+    /// "5 knots crosswind from the right", or "no crosswind" rather than a side picked for a
+    /// wind straight down the runway.
+    var spokenAcross: String {
+        let knots = Int(crosswind.rounded())
+        guard knots > 0 else { return "no crosswind" }
+        return "\(Self.spoken(knots: knots)) crosswind from the \(fromRight ? "right" : "left")"
+    }
+
+    static func spoken(knots: Int) -> String {
+        knots == 1 ? "1 knot" : "\(knots) knots"
+    }
+}

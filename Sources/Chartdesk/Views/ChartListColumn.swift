@@ -184,7 +184,6 @@ struct ChartListColumn: View {
             VStack(alignment: .leading, spacing: 8) {
                 if !isPinnedList {
                     CategoryStrip(selection: $browser.category, isEnabled: selectedAirport != nil)
-                        .help("Airport, Departure, Arrival, Approach and Reference charts")
                 }
 
                 MacSearchField(text: $browser.chartQuery,
@@ -248,6 +247,7 @@ struct ChartListColumn: View {
         return VStack(spacing: 1) {
             Text(headerTitle)
                 .font(.ng(size: 18, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
                 .lineLimit(1)
                 // Smaller rather than cut short, should the column ever be too narrow for it.
                 .minimumScaleFactor(0.6)
@@ -285,14 +285,14 @@ struct ChartListColumn: View {
                     Text("No plate for planned RWY \(planned)")
                 }
                 .font(.ngSmallMedium)
-                .foregroundStyle(Color.orange)
+                .foregroundStyle(Color.ngCaution)
                 .lineLimit(1)
-                .help("The flight plans RWY \(planned) here and none of this airport's plates "
-                      + "serve it. Check the runway, or download the plate.")
+                // Names the runway again, for when the warning is cut short in a narrow column.
+                .help("None of this airport's plates serves the planned runway, \(planned)")
             } else if let detail = headerDetail {
                 Text(detail)
                     .font(.ngSmall)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
         }
@@ -358,8 +358,8 @@ struct ChartListColumn: View {
             library.togglePin(chart)
         }
         .tag(chart.id)
-        // The open chart, green from end to end whether or not the list has the keyboard, in
-        // the shape the list's own highlight has.
+        // The open chart, in the accent colour from end to end whether or not the list has the
+        // keyboard, in the shape the list's own highlight has.
         .listRowBackground(chart.id == browser.selectedChartID
                            ? RoundedRectangle(cornerRadius: 6, style: .continuous)
                                .fill(Color.ngChartSelection)
@@ -378,46 +378,70 @@ struct ChartListColumn: View {
                 Button("Clear Marks") { annotations.clear(chart.id) }
             }
             Divider()
-            Menu("Move to Category") {
+            // A submenu with a tick against the category the chart is in now.
+            Picker("Move to Category", selection: categoryChoice(for: chart)) {
                 ForEach(ChartCategory.displayOrder) { category in
-                    Button(category.displayName) {
-                        library.setCategory(category, for: chart)
-                    }
-                    .disabled(category == chart.category)
+                    Text(category.displayName).tag(category)
                 }
+            }
+            .pickerStyle(.menu)
+        }
+    }
+
+    /// The chart's category, for the context menu to move it with. Choosing the one it is in
+    /// already does nothing: `setCategory` passes over it.
+    private func categoryChoice(for chart: Chart) -> Binding<ChartCategory> {
+        Binding(get: { chart.category },
+                set: { chosen in library.setCategory(chosen, for: chart) })
+    }
+
+    /// The system's empty state, built from its parts rather than with `.search(text:)` so
+    /// that the title and the hint can be set in B612 Mono when the app is.
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label {
+                Text(emptyStateTitle)
+                    .ngTypeface(.title3, weight: .semibold)
+            } icon: {
+                Image(systemName: emptyStateSymbol)
+            }
+        } description: {
+            Text(emptyStateHint)
+                .ngTypeface(.callout)
+        } actions: {
+            if isFiltering {
+                Button("Clear Filter") { browser.chartQuery = "" }
+                    .ngTypeface()
             }
         }
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 8) {
-            Spacer()
-            Image(systemName: emptyStateSymbol)
-                .font(.system(size: 26))
-                .foregroundStyle(.tertiary)
-            Text(emptyStateTitle)
-                .font(.ng(.callout))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 16)
+    private var trimmedQuery: String {
+        browser.chartQuery.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Something typed in the filter: the first reason for an empty list the column looks for.
+    private var isFiltering: Bool { !trimmedQuery.isEmpty }
+
     private var emptyStateSymbol: String {
+        if isFiltering { return "magnifyingglass" }
         if isPinnedList { return "star" }
         if selectedAirport == nil { return "airplane" }
         return browser.category.symbolName
     }
 
     private var emptyStateTitle: String {
-        if !browser.chartQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return "No charts match the filter"
-        }
-        if isPinnedList { return "No pinned charts yet" }
-        guard let airport = selectedAirport else { return "Choose an airport in the sidebar" }
-        return "No \(browser.category.displayName.lowercased()) charts for \(airport.displayTitle)"
+        if isFiltering { return "No Results for “\(trimmedQuery)”" }
+        if isPinnedList { return "No Pinned Charts" }
+        guard selectedAirport != nil else { return "No Airport Selected" }
+        return "No \(browser.category.displayName) Charts"
+    }
+
+    private var emptyStateHint: String {
+        if isFiltering { return "Check the spelling or clear the filter." }
+        if isPinnedList { return "Pin a chart with ⌘D or the star on its row." }
+        guard let airport = selectedAirport else { return "Choose an airport in the sidebar." }
+        return "\(airport.displayTitle) has none in your library."
     }
 
     // MARK: - Selection
@@ -446,7 +470,8 @@ struct ChartListColumn: View {
 private struct ChartRow: View {
     let chart: Chart
     let showsAirport: Bool
-    /// The chart open beside the list, whose row is painted green and written on in white.
+    /// The chart open beside the list, whose row is filled in the accent colour and written on
+    /// in white.
     let isSelected: Bool
     let isPinned: Bool
     /// Matches the runway the flight plan named, so the badge stands out from the rest.
@@ -459,14 +484,15 @@ private struct ChartRow: View {
         HStack(spacing: 9) {
             Image(systemName: chart.category.symbolName)
                 .font(.system(size: 12))
-                .foregroundStyle(isSelected ? AnyShapeStyle(Color.white.opacity(0.85))
+                .foregroundStyle(isSelected ? AnyShapeStyle(Color.ngOnAccent.opacity(0.85))
                                             : AnyShapeStyle(.secondary))
                 .frame(width: 18)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(chart.title)
                     .ngTypeface()
-                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+                    .foregroundStyle(isSelected ? Color.ngOnAccent : Color.primary)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 HStack(spacing: 6) {
@@ -477,7 +503,7 @@ private struct ChartRow: View {
                     // Same tint as the tab it lives under, so a glance down the list reads
                     // as the same colour coding rather than two unrelated schemes.
                     Text(chart.category.shortName)
-                        .foregroundStyle(isSelected ? Color.white.opacity(0.85)
+                        .foregroundStyle(isSelected ? Color.ngOnAccent.opacity(0.85)
                                                     : chart.category.tint)
                     if let runway = chart.runway {
                         // A chip rather than a third word in a run of faint text: the
@@ -487,7 +513,7 @@ private struct ChartRow: View {
                         Text(runway)
                             .font(.ngSmallBold)
                             .monospacedDigit()
-                            .foregroundStyle(isSelected ? Color.white
+                            .foregroundStyle(isSelected ? Color.ngOnAccent
                                              : servesPlannedRunway ? Color.ngAccentText
                                              : Color.primary)
                             .padding(.horizontal, 5)
@@ -502,7 +528,7 @@ private struct ChartRow: View {
                     }
                 }
                 .font(.ngSmall)
-                .foregroundStyle(isSelected ? AnyShapeStyle(Color.white.opacity(0.85))
+                .foregroundStyle(isSelected ? AnyShapeStyle(Color.ngOnAccent.opacity(0.85))
                                             : AnyShapeStyle(.secondary))
                 .lineLimit(1)
             }
@@ -512,10 +538,14 @@ private struct ChartRow: View {
             if isPinned || isHovering {
                 Button(action: togglePin) {
                     Image(systemName: isPinned ? "star.fill" : "star")
-                        .foregroundStyle(isSelected ? Color.white
+                        .foregroundStyle(isSelected ? Color.ngOnAccent
                                          : isPinned ? Color.ngAccentText : Color.secondary)
+                        // A bigger target than the glyph, which is all a click could land on.
+                        .frame(minWidth: 20, minHeight: 20)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
+                .accessibilityLabel(isPinned ? "Unpin Chart" : "Pin Chart")
                 .help(isPinned ? "Unpin chart" : "Pin chart")
             }
         }
@@ -524,11 +554,31 @@ private struct ChartRow: View {
         .onHover { hovering in
             isHovering = hovering
         }
+        // One stop for VoiceOver rather than four bits of text and a star that is only there
+        // under the pointer: the title, then the second line in words, and pinning as an action
+        // that is there whether or not anything is hovering.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(chart.title)
+        .accessibilityValue(spokenDetails)
+        .accessibilityAction(named: isPinned ? "Unpin Chart" : "Pin Chart") { togglePin() }
+    }
+
+    /// The second line said in words: "Approach, runway 25L, planned runway, pinned".
+    private var spokenDetails: String {
+        var parts: [String] = []
+        if showsAirport { parts.append(chart.airportCode) }
+        parts.append(chart.category.displayName)
+        if let runway = chart.runway {
+            parts.append("runway \(runway)")
+            if servesPlannedRunway { parts.append("planned runway") }
+        }
+        if isPinned { parts.append("pinned") }
+        return parts.joined(separator: ", ")
     }
 }
 
 /// The list's own selection highlight, switched off, so that the open chart's row can be
-/// painted green instead.
+/// painted in the accent colour all the time instead.
 ///
 /// The list paints its selection in the accent colour only while it has the keyboard, and in
 /// grey the rest of the time — which after a click on a row is all of the time, since SwiftUI's
@@ -675,6 +725,7 @@ private struct CategoryStrip: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(category.displayName)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
         .help(category.displayName)
     }
 }
@@ -721,7 +772,7 @@ private struct ColumnTabStrip: View {
                         .lineLimit(1)
                         .frame(maxWidth: .infinity)
                         .frame(height: 23)
-                        .foregroundStyle(chosen ? Color.white : Color.secondary)
+                        .foregroundStyle(chosen ? Color.ngOnAccent : Color.secondary)
                         .background(
                             RoundedRectangle(cornerRadius: 6, style: .continuous)
                                 .fill(chosen ? Color.ngAccent : Color.clear)
@@ -729,6 +780,8 @@ private struct ColumnTabStrip: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(tab.title)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
             }
         }
         .padding(2)
@@ -768,7 +821,7 @@ private struct AirportInfoTab: View {
                         if categories.isEmpty {
                             Text("No charts filed here yet.")
                                 .font(.ngSmall)
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.secondary)
                         }
                         ForEach(categories) { category in
                             HStack(spacing: 6) {
@@ -787,15 +840,13 @@ private struct AirportInfoTab: View {
                 section("Details") {
                     VStack(alignment: .leading, spacing: 3) {
                         detail("Variation", variation.map(MagneticVariation.text) ?? "Not known",
-                               help: "From NOAA's World Magnetic Model, for today. METAR wind "
-                                   + "is true north and runway numbers magnetic; the Runways "
-                                   + "tab turns one into the other by this much.")
+                               help: "Today's magnetic variation, from NOAA's World Magnetic Model")
 
                         if let date = airport.newestChartDate {
                             detail("Newest chart", dateText(date),
-                                   tint: airport.chartsAreOutOfDate ? Color.orange : .secondary,
-                                   help: "When the newest plate here was last written. A LIDO "
-                                       + "cycle is 28 days.")
+                                   tint: airport.chartsAreOutOfDate ? Color.ngCaution : .primary,
+                                   help: "When the newest plate here was written; a LIDO cycle "
+                                       + "is 28 days")
                         }
 
                         if let folder = airport.charts.first?.folderPath {
@@ -820,17 +871,21 @@ private struct AirportInfoTab: View {
         }
     }
 
+    /// A label and its value, read by VoiceOver as one line. The value can be selected, for
+    /// the folder's path above all, which is easier copied than retyped.
     private func detail(_ label: String, _ value: String,
-                        tint: Color = .secondary, help: String = "") -> some View {
+                        tint: Color = .primary, help: String = "") -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(label)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
             Spacer(minLength: 8)
             Text(value)
                 .foregroundStyle(tint)
                 .multilineTextAlignment(.trailing)
+                .textSelection(.enabled)
         }
         .font(.ngSmall)
+        .accessibilityElement(children: .combine)
         .help(help)
     }
 
@@ -840,6 +895,7 @@ private struct AirportInfoTab: View {
             Text(title)
                 .font(.ngSmallBold)
                 .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
             content()
         }
     }
