@@ -1,5 +1,113 @@
 # Changelog
 
+## 1.3.0
+
+**Airport layouts from the X-Plane Scenery Gateway**
+
+- **The ground comes from X-Plane's airport database**, the one X-Plane itself ships:
+  41,000 airports drawn by its community and checked by Laminar's moderators. An airport
+  arrives in a second or two instead of the minute or two OpenStreetMap's server took, and
+  with far more on it. OpenStreetMap is gone, and the layouts it left on your Mac are removed
+  the first time 1.3.0 runs.
+- **The paint on the ground, line by line**: every centreline, lead-in to every gate, edge
+  line and hold line, in yellow, from about three kilometres across; closer in, the white of
+  the service roads and the red safety lines round the gates. Further out, a single line down
+  each taxiway, with its letter.
+- **Holding positions where they really are** — the painted hold line where the airport has
+  one, otherwise where a taxi route enters a runway's protected area — and a number on every
+  stand.
+- **Runways with proper edges**, two points wide and inside the concrete, carried down the
+  sides of displaced thresholds and blast pads, which come from the figures in the airport
+  file.
+- **Your flight's airports are ready before you look**: the origin, destination and every
+  alternate are fetched the moment a SimBrief plan is loaded, whether the map is open or not.
+  **Fetch Layouts for Your Airports**, in Layers, gets every airport you hold charts for in one
+  go.
+- **A card on the map shows an airport loading** — which one, how much of it has arrived and
+  how many are waiting — with a Stop button during a batch.
+- **The map credits the X-Plane Scenery Gateway**, whose data is under the GPL, whenever one of
+  its airports is in view.
+
+**The SimBrief briefing**
+
+- **The OFP as SimBrief lays it out**, in whichever of its layouts you plan with, under
+  Briefing in the sidebar, without leaving for a browser. Beside it are the flight, when the
+  plan was made and fetched, a button to fetch it again, and SimBrief's PDF. A plan fetched
+  before 1.3.0 has no briefing kept with it: fetch it again.
+- **Its sections in the same column**: SimBrief's own outline — the OFP's summary and fuel,
+  routing, times and weights, flight log and winds, then the ATC flight plan, runway analysis,
+  weather, NOTAMs and the rest. Press one to go straight to it; the one you are reading is
+  highlighted as you scroll.
+
+**Weather and runways**
+
+- **Weather is always on**: the Weather and Runways tabs are always there for an airport, and
+  the switch for them has gone from Settings, along with View › Show Weather.
+- **The METAR above the Runways tab**, with its flight category, so the gusts, visibility and
+  cloud are in view while you choose a runway.
+- **Magnetic variation, worked out for you** from NOAA's World Magnetic Model, for each airport
+  and for today, to turn the METAR's true wind to magnetic. The field to type it in has gone,
+  and the Info tab shows the variation too.
+
+**Airports and charts**
+
+- **Every airport has its name under its code**, in the sidebar and above the chart list: from
+  the chart folder's own name, then from forty-five thousand airfields and seaplane bases
+  bundled from OurAirports, and last from your SimBrief plan. The names can be searched for as
+  well as the codes.
+- **An orange clock marks an airport whose charts are out of date** — the newest plate there is
+  a 28-day cycle old — at the right of its row in the sidebar and beside its code above the
+  chart list. Press the one above the chart list to open the MSFS planner and download newer
+  ones.
+- **A chart downloaded again replaces the one you have**, and the old one goes to the Trash,
+  where it can be got back. The airport's clock clears, and an open chart shows its new copy,
+  as soon as it is filed.
+- **↑ and ↓ step through the chart list**, opening each chart in turn.
+- **How big your chart folder is**, in Settings › General.
+- **Press the version number to check for an update**, in the sidebar's corner or on the
+  welcome screen.
+
+**Apple's Human Interface Guidelines**
+
+- **The window says what is open** — the chart's name over its airport, kind and runway, or
+  Route Map or Briefing — where it said Chartdesk whatever was open.
+- **The open chart's row is in your Mac's accent colour**, and the briefing marks the section
+  you are reading the same way.
+- **Settings asks before it throws anything away**: Reset Categories…, Clear Pins… and Clear
+  All Marks… say how many will go and wait for you to confirm. It reopens on the pane you
+  left, every switch has its explanation beneath it, and the marks file has a Reveal in Finder
+  button.
+- **VoiceOver can find its way round**: icon-only buttons have names; selected rows, tabs and
+  tools say so; headings are headings; and altitudes and winds are spoken as words.
+- **Easier to see and to hit**: faint text is brighter, to meet Apple's contrast minimum.
+  Differentiate Without Colour underlines the weather's cautions, Increase Contrast brightens
+  the lines between panes, and Reduce Motion fades the markup palette and the Downloads banner
+  in rather than sliding them. Small buttons are at least 20 points square.
+- **The menus and toolbar are laid out as a Mac app's are**: View has Show Sidebar, Show
+  Toolbar and Customize Toolbar…; ⌘Z undoes typing in a field before it undoes a mark; the
+  Markup menu and Move to Category tick what is chosen; the toolbar is in three groups; and
+  Check for Updates… sits under Settings.
+- **The map credits Apple the way MapKit does**, with its own logo and Legal link. Its Fit and
+  zoom buttons show up against it, and ⌘+ ⌘- ⌘0 work on the map as they do on a chart.
+- **An empty list says why**, and Window › Debug › Airport Layouts sorts by any column and can
+  be searched.
+
+**Also**
+
+- **B612 Mono**, in Settings › Viewing: the typeface Airbus drew for its cockpit displays, for
+  everything but the menus and window titles, switched without a relaunch.
+- **Hide Marks has gone from the Markup menu**, where it shared ⇧⌘M with Route Map. Settings ›
+  Markup › Draw marks over charts and the toolbar's eye button still hide them.
+- **Nearly 4 GB back**: what earlier versions kept for features since taken out, the drawn
+  map's coastline and tiles among them, is cleared the first time 1.3.0 opens.
+
+**Since 1.3.0-rc.7**
+
+- **Charts filed again take effect at once.** The orange clock on an airport's sidebar row used
+  to stay after its charts had been downloaded again, until the app was next opened, and a
+  chart you had already looked at kept showing the copy it replaced. Both now follow the new
+  files as soon as they are filed.
+
 ## 1.3.0-rc.7
 
 - **The orange clock beside an airport's code opens the MSFS planner**, where newer charts are
