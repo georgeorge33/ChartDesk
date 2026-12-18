@@ -233,8 +233,13 @@ struct Airport: Identifiable, Hashable {
         SearchKey.contains(searchKey, query)
     }
 
+    /// The newest plate's date counts as well. A chart filed again under its old name is the
+    /// same chart by its own ==, so without it an airport whose charts had all been replaced
+    /// compared equal to the stale one, and SwiftUI never redrew its sidebar row: the orange
+    /// clock stayed after the charts that cleared it had been filed.
     static func == (lhs: Airport, rhs: Airport) -> Bool {
         lhs.code == rhs.code && lhs.name == rhs.name && lhs.charts == rhs.charts
+            && lhs.newestChartDate == rhs.newestChartDate
     }
 
     func hash(into hasher: inout Hasher) {

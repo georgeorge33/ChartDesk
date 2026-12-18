@@ -179,10 +179,12 @@ final class BrowserState: ObservableObject {
     /// Background behind the chart.
     var canvasColor: NSColor { canvasBackground.color }
 
-    /// Changes whenever the pixels on screen must change.
+    /// Changes whenever the pixels on screen must change, the file's date among them, so the
+    /// chart on screen is read again when a download replaces it.
     func renderKey(for chart: Chart?) -> String {
         guard let chart = chart else { return "none" }
-        return "\(chart.id)|\(rotation)"
+        let stamp = chart.modified?.timeIntervalSinceReferenceDate ?? 0
+        return "\(chart.id)|\(stamp)|\(rotation)"
     }
 
     /// Changes only when the zoom should be reset (new chart, or a rotation).

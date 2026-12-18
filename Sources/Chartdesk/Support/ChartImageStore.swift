@@ -67,7 +67,13 @@ final class ChartImageStore {
     }
 
     func image(url: URL, rotation: Int) -> Result<NSImage, ChartImageError> {
-        let key = "\(url.path)|\(rotation)" as NSString
+        // The file's date is part of the key, so a chart filed again under the same name is
+        // read afresh rather than served from what was cached for the one it replaced. From
+        // FileManager, which asks the disk each time, where a URL keeps the values it read.
+        let written = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate]
+            as? Date
+        let stamp = written?.timeIntervalSinceReferenceDate ?? 0
+        let key = "\(url.path)|\(stamp)|\(rotation)" as NSString
         if let cached = cache.object(forKey: key) {
             statsLock.lock()
             stats.hits += 1
